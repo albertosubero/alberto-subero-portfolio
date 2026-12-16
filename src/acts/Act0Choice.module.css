@@ -94,3 +94,37 @@
     animation: none;
   }
 }
+
+/*
+  Embebido en el CRT: el contenedor ya tiene un tamaño fijo en píxeles, así que
+  position:fixed se sustituye por absolute y las medidas en vw/vh por píxeles,
+  que ahí dentro no tienen viewport contra el que calcularse.
+*/
+.root[data-embedded='true'] {
+  position: absolute;
+  padding: 2.6rem 1.6rem;
+  gap: 1.8rem;
+  background: none;
+}
+
+.root[data-embedded='true'] .terminal {
+  width: min(30rem, 100%);
+  font-size: 0.95rem;
+}
+
+.root[data-embedded='true'] .pills {
+  gap: 3rem;
+}
+
+.root[data-embedded='true'] .hud {
+  padding: 1rem 1.2rem;
+}
+
+.root[data-embedded='true'] .footer {
+  bottom: 1.1rem;
+}
+
+/* Las píldoras miden en vw; dentro del CRT se fijan en píxeles */
+.root[data-embedded='true'] .pills :global(button) {
+  width: 12.5rem;
+}

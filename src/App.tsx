@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Act0Choice } from './acts/Act0Choice'
 import { ClassicCV } from './acts/ClassicCV'
+
+// La intro vive dentro de un CRT 3D: va en su propio chunk, como la historia
+const Act0Scene = lazy(() => import('./acts/Act0Scene').then((m) => ({ default: m.Act0Scene })))
 
 // Three.js y el postprocesado solo se descargan para la pastilla roja
 const loadStory = () => import('./acts/MatrixStory')
@@ -38,9 +40,11 @@ export default function App() {
       </Suspense>
     )
   return (
-    <Act0Choice
-      onReady={loadStory}
-      onChoose={(c) => setStage(c === 'red' ? 'matrix' : 'classic')}
-    />
+    <Suspense fallback={null}>
+      <Act0Scene
+        onReady={loadStory}
+        onChoose={(c) => setStage(c === 'red' ? 'matrix' : 'classic')}
+      />
+    </Suspense>
   )
 }

@@ -9,11 +9,14 @@ import {
 } from 'framer-motion'
 import type * as THREE from 'three'
 import { profile } from '../content/profile'
+import { CodeName } from '../components/CodeName'
 import { DecodeText } from '../components/DecodeText'
 import { createGlyphAtlas, type GlyphAtlas } from '../three/glyphAtlas'
 import { createImageMask, createTextMask } from '../three/maskTexture'
 import { RainScene } from '../three/RainScene'
 import styles from './Act1Rain.module.css'
+import { usePick } from '../i18n'
+import { T } from '../i18n/strings'
 
 type Assets = { atlas: GlyphAtlas; mask: THREE.Texture; aspect: number }
 
@@ -99,6 +102,7 @@ function Beat({
 }
 
 export function Act1Rain() {
+  const tr = usePick()
   const sectionRef = useRef<HTMLElement>(null)
   const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
   // Fuera de pantalla el canvas deja de renderizar
@@ -107,6 +111,8 @@ export function Act1Rain() {
   const assets = useRainAssets(aspect)
 
   const heroOpacity = useTransform(scrollYProgress, [0, 0.07], [1, 0])
+  // Las letras del nombre salen una a una en el primer tramo del scroll
+  const nameExit = useTransform(scrollYProgress, [0, 0.06], [0, 1])
 
   return (
     <section ref={sectionRef} className={styles.root} data-act="01" aria-label="Acto 1: la lluvia">
@@ -122,23 +128,29 @@ export function Act1Rain() {
 
         <motion.div className={styles.hero} style={{ opacity: heroOpacity }}>
           {/* Con retrato, la lluvia dibuja la cara: el nombre pasa a ser texto visible */}
-          <h1 className={profile.portrait ? styles.name : 'sr-only'}>{profile.name}</h1>
+          {profile.portrait ? (
+            <h1 className={styles.name}>
+              <CodeName text={profile.name} depth reveal exit={nameExit} />
+            </h1>
+          ) : (
+            <h1 className="sr-only">{profile.name}</h1>
+          )}
           <p className={styles.role} aria-hidden>
             <DecodeText text={`${profile.role} · ${profile.stack}`} active duration={1800} />
           </p>
           <p className={styles.scrollHint} aria-hidden>
-            Baja por la madriguera <span>↓</span>
+            {tr(T.act1.scrollHint)} <span>↓</span>
           </p>
         </motion.div>
 
         <Beat progress={scrollYProgress} from={0.16} to={0.4}>
           {(active) => (
             <>
-              <p className={styles.kicker}>// la verdad es que</p>
+              <p className={styles.kicker}>{tr(T.act1.kicker)}</p>
               <h2 className={styles.statement}>
-                <DecodeText text="No es magia." active={active} />
+                <DecodeText text={tr(T.act1.notMagic)} active={active} />
                 <br />
-                <DecodeText text="Es código." active={active} duration={1300} className={styles.accent} />
+                <DecodeText text={tr(T.act1.isCode)} active={active} duration={1300} className={styles.accent} />
               </h2>
             </>
           )}
@@ -147,13 +159,12 @@ export function Act1Rain() {
         <Beat progress={scrollYProgress} from={0.46} to={0.72}>
           {(active) => (
             <>
-              <p className={styles.kicker}>// experiencia</p>
+              <p className={styles.kicker}>{tr(T.act1.kicker)}</p>
               <h2 className={styles.statement}>
-                <DecodeText text="+10 años" active={active} className={styles.accent} />
+                <DecodeText text={tr(T.act1.years)} active={active} className={styles.accent} />
               </h2>
               <p className={styles.body}>
-                convirtiendo código legacy en producto moderno, para equipos B2B y B2C de Europa y
-                Latinoamérica.
+                {tr(T.act1.body)}
               </p>
             </>
           )}
@@ -162,14 +173,14 @@ export function Act1Rain() {
         <Beat progress={scrollYProgress} from={0.8} to={1}>
           {(active) => (
             <>
-              <p className={styles.kicker}>// acto 02 · evolución</p>
+              <p className={styles.kicker}>{tr(T.act1.nextKicker)}</p>
               <h2 className={styles.statement}>
-                <DecodeText text="El código" active={active} />
+                <DecodeText text={tr(T.act1.theCode)} active={active} />
                 <br />
-                <DecodeText text="va a mutar." active={active} duration={1300} className={styles.accent} />
+                <DecodeText text={tr(T.act1.willMutate)} active={active} duration={1300} className={styles.accent} />
               </h2>
               <p className={styles.scrollHint}>
-                Sigue bajando <span>↓</span>
+                {tr(T.act1.scrollHint)} <span>↓</span>
               </p>
             </>
           )}

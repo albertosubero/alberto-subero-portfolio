@@ -6,12 +6,10 @@ import type { MotionValue } from 'framer-motion'
 import * as THREE from 'three'
 import type { GlyphAtlas } from './glyphAtlas'
 import { createGlyphPoints } from './glyphPoints'
-import { PANEL_ASPECT } from './jobPanel'
 
 const JOB_SPACING = 26
 const ORBIT_RADIUS = 7.5
 const ORBIT_ARC = 1.9
-const PANEL_WIDTH = 5.4
 const TRANSITION = 0.8
 const BULLETS_PER_JOB = 5
 const RINGS = 5
@@ -185,13 +183,14 @@ type SceneProps = {
   /** Scroll completo de la sección, incluido el titular */
   intro: MotionValue<number>
   atlas: GlyphAtlas
-  panels: THREE.Texture[]
+  /** Número de paradas del recorrido. */
+  count: number
   state: RefObject<TimeState>
   active: boolean
 }
 
-export function BulletTimeScene({ progress, intro, atlas, panels, state, active }: SceneProps) {
-  const n = panels.length
+export function BulletTimeScene({ progress, intro, atlas, count, state, active }: SceneProps) {
+  const n = count
   const bullets = useMemo(() => makeBullets(n), [n])
   const start = useMemo(() => orbitPosition(0, 0, new THREE.Vector3()), [])
 
@@ -209,14 +208,8 @@ export function BulletTimeScene({ progress, intro, atlas, panels, state, active 
       <Particles atlas={atlas} n={n} state={state} />
 
       <IntroFade intro={intro}>
-        {panels.map((texture, j) => (
-          <group key={j} position={center(j)}>
-            <mesh>
-              <planeGeometry args={[PANEL_WIDTH, PANEL_WIDTH / PANEL_ASPECT]} />
-              <meshBasicMaterial map={texture} transparent toneMapped={false} side={THREE.DoubleSide} />
-            </mesh>
-            <pointLight color="#00ff41" intensity={8} distance={9} position={[0, 0, 1.5]} />
-          </group>
+        {Array.from({ length: n }, (_, j) => (
+          <pointLight key={j} color="#00ff41" intensity={8} distance={9} position={center(j).add(new THREE.Vector3(0, 0, 1.5))} />
         ))}
 
         {bullets.map((spec, i) => (

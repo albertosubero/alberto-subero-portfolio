@@ -1,17 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Typewriter, type TypedLine } from '../components/Typewriter'
 import { Pill } from '../components/Pill'
+import { useLang, usePick } from '../i18n'
+import { T } from '../i18n/strings'
 import styles from './Act0Choice.module.css'
 
 export type Choice = 'red' | 'blue'
 
-const LINES: TypedLine[] = [
-  { text: 'Despierta…', pause: 1100 },
-  { text: 'Llevas toda la vida mirando interfaces.', pause: 700 },
-  { text: '¿Nunca has querido ver el código que hay detrás?', pause: 1000 },
-  { text: 'Sigue al conejo blanco.', pause: 500 },
-]
+/** Las pausas son del ritmo de la escena, no del texto: valen para los dos idiomas. */
+const PAUSES = [1100, 700, 1000, 500]
 
 type Phase = 'typing' | 'choice' | 'exit'
 
@@ -19,10 +17,20 @@ type Props = {
   onChoose: (choice: Choice) => void
   /** Se llama al montar: permite precargar el Acto 1 mientras se lee la intro. */
   onReady?: () => void
+  /** Dentro del CRT 3D: sin position:fixed ni unidades de viewport. */
+  embedded?: boolean
+  /** Cada carácter escrito, para que el teclado 3D lo acompañe. */
+  onType?: (char: string) => void
 }
 
-export function Act0Choice({ onChoose, onReady }: Props) {
+export function Act0Choice({ onChoose, onReady, embedded = false, onType }: Props) {
   const reduceMotion = useReducedMotion()
+  const lang = useLang()
+  const tr = usePick()
+  const LINES = useMemo<TypedLine[]>(
+    () => T.intro.lines.map((line, i) => ({ text: line[lang], pause: PAUSES[i] })),
+    [lang],
+  )
 
   useEffect(() => {
     onReady?.()
@@ -58,8 +66,8 @@ export function Act0Choice({ onChoose, onReady }: Props) {
 
   return (
     <motion.section
-      className={styles.root}
-      aria-label="Introducción"
+      className={styles.root} data-embedded={embedded}
+      aria-label={tr(T.intro.aria)}
       onClick={() => phase === 'typing' && setSkipped(true)}
       animate={phase === 'exit' ? exitAnimation : { opacity: 1 }}
       transition={{ duration: reduceMotion ? 0.2 : 1.1, ease: [0.7, 0, 0.84, 0] }}
@@ -68,17 +76,30 @@ export function Act0Choice({ onChoose, onReady }: Props) {
       <header className={styles.hud}>
         <span>albertosubero.dev</span>
         <span className={styles.signal}>
-          <i /> conexión segura
+          <i /> {tr(T.intro.secure)}
         </span>
       </header>
 
-      <div className={styles.terminal}>
-        <Typewriter
-          lines={LINES}
-          instant={skipped || !!reduceMotion}
-          onDone={() => setPhase((p) => (p === 'typing' ? 'choice' : p))}
-        />
-      </div>
+      {/*
+        Dentro del CRT no caben el terminal y las píldoras a la vez: el texto se
+        retira y la elección pasa a ser un paso con la pantalla para él solo.
+      */}
+      <AnimatePresence>
+        {(!embedded || phase === 'typing') && (
+          <motion.div
+            className={styles.terminal}
+            exit={{ opacity: 0, y: -18, filter: 'blur(6px)' }}
+            transition={{ duration: reduceMotion ? 0.15 : 0.5, ease: [0.4, 0, 1, 1] }}
+          >
+            <Typewriter
+              lines={LINES}
+              onType={onType}
+              instant={skipped || !!reduceMotion}
+              onDone={() => setPhase((p) => (p === 'typing' ? 'choice' : p))}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {phase !== 'typing' && (
@@ -86,7 +107,8 @@ export function Act0Choice({ onChoose, onReady }: Props) {
             className={styles.pills}
             initial="hidden"
             animate="visible"
-            variants={{ visible: { transition: { staggerChildren: 0.18, delayChildren: 0.3 } } }}
+            /* Esperan a que el terminal termine de salir: se leen como dos pasos */
+            variants={{ visible: { transition: { staggerChildren: 0.18, delayChildren: embedded ? 0.62 : 0.3 } } }}
           >
             {(['red', 'blue'] as const).map((color) => (
               <motion.div
@@ -99,9 +121,9 @@ export function Act0Choice({ onChoose, onReady }: Props) {
               >
                 <Pill
                   color={color}
-                  title={color === 'red' ? 'Pastilla roja' : 'Pastilla azul'}
-                  caption={color === 'red' ? 'Entra en la experiencia.\nTe enseño hasta dónde llega.' : 'CV clásico, rápido y sin efectos.'}
-                  hotkey={color === 'red' ? 'R' : 'A'}
+                  title={color === 'red' ? tr(T.intro.redTitle) : tr(T.intro.blueTitle)}
+                  caption={color === 'red' ? tr(T.intro.redCaption) : tr(T.intro.blueCaption)}
+                  hotkey={color === 'red' ? 'R' : lang === 'es' ? 'A' : 'B'}
                   dimmed={hovered !== null && hovered !== color}
                   onHover={(h) => setHovered(h ? color : null)}
                   onChoose={() => choose(color)}
@@ -113,7 +135,7 @@ export function Act0Choice({ onChoose, onReady }: Props) {
       </AnimatePresence>
 
       <footer className={styles.footer}>
-        {phase === 'typing' ? '[ clic o cualquier tecla para saltar ]' : '[ elige con cuidado ]'}
+        {phase === 'typing' ? tr(T.intro.skipHint) : tr(T.intro.chooseHint)}
       </footer>
 
       <div className="crt-overlay" aria-hidden />

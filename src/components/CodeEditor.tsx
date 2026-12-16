@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Era, LogLine } from '../content/eras'
+import { usePick } from '../i18n'
+import { T } from '../i18n/strings'
 import styles from './CodeEditor.module.css'
 
 // comentario | cadena | decorador | palabra clave | función / $jQuery | número | {{ interpolación }}
@@ -33,6 +35,7 @@ type Props = {
 }
 
 export function CodeEditor({ era, status, logs }: Props) {
+  const tr = usePick()
   const lines = era.code.split('\n')
 
   return (
@@ -124,7 +127,7 @@ export function CodeEditor({ era, status, logs }: Props) {
       <div className={styles.statusbar}>
         <span>{era.name}</span>
         <span>
-          {status === 'error' ? '✖ 1 error' : status === 'done' ? '✔ 0 errores' : status === 'busy' ? 'compilando…' : 'listo'}
+          {status === 'error' ? tr(T.misc.oneError) : status === 'done' ? tr(T.misc.noErrors) : status === 'busy' ? tr(T.misc.compiling) : tr(T.misc.ready)}
         </span>
       </div>
     </motion.div>

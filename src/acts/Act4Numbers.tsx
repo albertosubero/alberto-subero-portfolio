@@ -9,6 +9,8 @@ import {
 } from 'framer-motion'
 import { stats, type Stat } from '../content/stats'
 import styles from './Act4Numbers.module.css'
+import { usePick } from '../i18n'
+import { T } from '../i18n/strings'
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const randomBit = () => (Math.random() < 0.5 ? '0' : '1')
@@ -41,6 +43,7 @@ function frameAt(t: number, stat: Stat): Frame {
 }
 
 function StatCard({ stat, index, x }: { stat: Stat; index: number; x: MotionValue<number> }) {
+  const tr = usePick()
   const ref = useRef<HTMLLIElement>(null)
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState<Frame>(() => frameAt(reduceMotion ? 1 : 0, stat))
@@ -74,13 +77,14 @@ function StatCard({ stat, index, x }: { stat: Stat; index: number; x: MotionValu
       <p className={styles.binary} aria-hidden>
         {frame.sub}
       </p>
-      <p className={styles.label}>{stat.label}</p>
-      <p className={styles.detail}>{stat.detail}</p>
+      <p className={styles.label}>{tr(stat.label)}</p>
+      <p className={styles.detail}>{tr(stat.detail)}</p>
     </li>
   )
 }
 
 export function Act4Numbers() {
+  const tr = usePick()
   const sectionRef = useRef<HTMLElement>(null)
   const trackRef = useRef<HTMLUListElement>(null)
   const [distance, setDistance] = useState(0)
@@ -112,27 +116,27 @@ export function Act4Numbers() {
       <div className={styles.sticky}>
         <motion.ul ref={trackRef} className={styles.track} style={{ x }}>
           <li className={styles.intro}>
-            <p className={styles.kicker}>{'// acto 04 · compilado desde el cv'}</p>
+            <p className={styles.kicker}>{tr(T.act4.kicker)}</p>
             <h2 id="act4-title" className={styles.title}>
-              En
+              {tr(T.act4.titleTop)}
               <br />
-              <span>cifras.</span>
+              <span>{tr(T.act4.titleBottom)}</span>
             </h2>
             <p className={styles.hint}>
-              Todo empieza en binario <span aria-hidden>→</span>
+              {tr(T.act4.binaryHint)} <span aria-hidden>→</span>
             </p>
           </li>
 
           {stats.map((stat, i) => (
-            <StatCard key={stat.label} stat={stat} index={i} x={x} />
+            <StatCard key={stat.label.es} stat={stat} index={i} x={x} />
           ))}
 
           <li className={styles.outro}>
-            <p className={styles.kicker}>{'// acto 05 · el arsenal ↓'}</p>
+            <p className={styles.kicker}>{tr(T.act4.nextKicker)}</p>
             <p className={styles.outroText}>
-              Los números cuentan una parte.
+              {tr(T.act4.partial)}
               <br />
-              <span>El resto está en el código.</span>
+              <span>{tr(T.act4.rest)}</span>
             </p>
           </li>
         </motion.ul>

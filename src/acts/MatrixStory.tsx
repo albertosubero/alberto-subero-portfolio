@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { motion, useScroll } from 'framer-motion'
 import Lenis from 'lenis'
 import { setSmoothScroll } from '../lib/smoothScroll'
+import { usePick } from '../i18n'
+import { T } from '../i18n/strings'
+import { LangSwitch } from '../components/LangSwitch'
 import { Act1Rain } from './Act1Rain'
 import { Act2Evolution } from './Act2Evolution'
 import { Act3Construct } from './Act3Construct'
 import { Act4Numbers } from './Act4Numbers'
 import { Act5Racks } from './Act5Racks'
 import { Act6BulletTime } from './Act6BulletTime'
-import { Act7Tunnel } from './Act7Tunnel'
 import { Act8Exit } from './Act8Exit'
 import styles from './MatrixStory.module.css'
 
@@ -37,6 +39,7 @@ function useCurrentSection() {
 
 /** La pastilla roja: todos los actos encadenados con scroll suave y un HUD común. */
 export function MatrixStory({ onClassic, onRestart }: { onClassic: () => void; onRestart: () => void }) {
+  const tr = usePick()
   const { scrollYProgress } = useScroll()
   const { act, light } = useCurrentSection()
   // La entrada del Construct empieza en negro: avisa cuando el blanco ya cubre la pantalla
@@ -57,9 +60,12 @@ export function MatrixStory({ onClassic, onRestart }: { onClassic: () => void; o
     <>
       <header className={styles.hud} data-theme={theme}>
         <span className={styles.logo}>AS_</span>
-        <button type="button" className={styles.skip} onClick={onClassic}>
-          Saltar a CV clásico →
-        </button>
+        <span className={styles.hudRight}>
+          <LangSwitch />
+          <button type="button" className={styles.skip} onClick={onClassic}>
+            {tr(T.hud.skipToCv)}
+          </button>
+        </span>
       </header>
 
       <div className={styles.rail} data-theme={theme} aria-hidden>
@@ -74,7 +80,6 @@ export function MatrixStory({ onClassic, onRestart }: { onClassic: () => void; o
         <Act4Numbers />
         <Act5Racks />
         <Act6BulletTime />
-        <Act7Tunnel />
         <Act8Exit onClassic={onClassic} onRestart={onRestart} />
       </main>
 

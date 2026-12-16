@@ -10,15 +10,19 @@ type Props = {
   /** Muestra todo el texto de golpe (clic para saltar o movimiento reducido). */
   instant?: boolean
   onDone?: () => void
+  /** Cada carácter escrito: lo usa el teclado 3D para hundir esa tecla. */
+  onType?: (char: string) => void
 }
 
-export function Typewriter({ lines, speed = 55, instant = false, onDone }: Props) {
+export function Typewriter({ lines, speed = 55, instant = false, onDone, onType }: Props) {
   const [line, setLine] = useState(0)
   const [char, setChar] = useState(0)
   const done = instant || line >= lines.length
   const onDoneRef = useRef(onDone)
+  const onTypeRef = useRef(onType)
   useEffect(() => {
     onDoneRef.current = onDone
+    onTypeRef.current = onType
   })
 
   useEffect(() => {
@@ -36,6 +40,7 @@ export function Typewriter({ lines, speed = 55, instant = false, onDone }: Props
         setLine((l) => l + 1)
         setChar(0)
       } else {
+        onTypeRef.current?.(current.text[char] ?? '')
         setChar((c) => c + 1)
       }
     }, delay)

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'framer-motion'
 import { racks, type Rack } from '../content/stack'
 import styles from './Act5Racks.module.css'
+import { usePick } from '../i18n'
+import { T } from '../i18n/strings'
 
 // Profundidad (px de translateZ). La cámara "avanza" moviendo todas las estanterías hacia +z.
 // La primera arranca dentro de la niebla para no asomar detrás del titular.
@@ -30,6 +32,7 @@ function RackShelf({
   progress: MotionValue<number>
   vw: number
 }) {
+  const tr = usePick()
   const side = index % 2 === 0 ? -1 : 1
   const z0 = START - index * SPACING
   const z = useTransform(progress, (p) => z0 + p * TRAVEL)
@@ -41,11 +44,11 @@ function RackShelf({
     <motion.section
       className={styles.rack}
       style={{ x: side * corridor, z, rotateY: side * -38, opacity }}
-      aria-label={rack.name}
+      aria-label={tr(rack.name)}
     >
       <header className={styles.plate}>
         <span>rack {String(index + 1).padStart(2, '0')}</span>
-        <h3>{rack.name}</h3>
+        <h3>{tr(rack.name)}</h3>
       </header>
       <ul className={styles.items}>
         {rack.items.map((item) => (
@@ -60,6 +63,7 @@ function RackShelf({
 }
 
 export function Act5Racks() {
+  const tr = usePick()
   const ref = useRef<HTMLElement>(null)
   const vw = useViewportWidth()
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] })
@@ -82,20 +86,20 @@ export function Act5Racks() {
         <div className={styles.scene}>
           <motion.div className={styles.floor} style={{ backgroundPositionY: floorShift }} aria-hidden />
           {racks.map((rack, i) => (
-            <RackShelf key={rack.name} rack={rack} index={i} progress={p} vw={vw} />
+            <RackShelf key={rack.name.es} rack={rack} index={i} progress={p} vw={vw} />
           ))}
         </div>
 
         <div className={styles.fog} aria-hidden />
 
         <motion.div className={styles.intro} style={{ opacity: introOpacity, scale: introScale }}>
-          <p className={styles.kicker}>{'// acto 05 · el arsenal'}</p>
+          <p className={styles.kicker}>{tr(T.act5.kicker)}</p>
           <h2 id="act5-title" className={styles.title}>
-            ¿Qué necesitas?
+            {tr(T.act5.question)}
             <br />
-            <span>Tecnología.</span>
+            <span>{tr(T.act5.technology)}</span>
             <br />
-            Mucha tecnología.
+            {tr(T.act5.plenty)}
           </h2>
         </motion.div>
 
@@ -103,15 +107,15 @@ export function Act5Racks() {
           <span>
             rack {String(current + 1).padStart(2, '0')} / {String(racks.length).padStart(2, '0')}
           </span>
-          <strong>{racks[current].name}</strong>
+          <strong>{tr(racks[current].name)}</strong>
         </div>
 
         <motion.div className={styles.outro} style={{ opacity: outroOpacity }}>
-          <p className={styles.kicker}>{'// acto 06 · bullet time ↓'}</p>
+          <p className={styles.kicker}>{tr(T.act5.nextKicker)}</p>
           <p className={styles.outroText}>
-            Cada herramienta,
+            {tr(T.act5.everyTool)}
             <br />
-            <span>en su sitio.</span>
+            <span>{tr(T.act5.inItsPlace)}</span>
           </p>
         </motion.div>
       </div>

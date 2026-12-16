@@ -263,3 +263,95 @@
     animation: none;
   }
 }
+
+/* Trampa para bots: fuera de pantalla y fuera del recorrido de teclado */
+.botcheck {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0 0 0.3rem;
+  padding: 0;
+  border: 0;
+}
+
+.needs legend {
+  width: 100%;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(0, 255, 65, 0.7);
+}
+
+.needs label {
+  margin: 0;
+}
+
+/* El radio nativo se oculta pero sigue siendo el que recibe foco y teclado */
+.needs input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.needs span {
+  display: inline-block;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid rgba(0, 255, 65, 0.3);
+  border-radius: 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.needs label:hover span {
+  border-color: rgba(0, 255, 65, 0.6);
+}
+
+.needs input:checked + span {
+  border-color: var(--green);
+  background: rgba(0, 255, 65, 0.16);
+  color: var(--green);
+}
+
+.needs input:focus-visible + span {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+
+.form button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.formDone {
+  margin: 0;
+  padding: 1.1rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--green);
+  text-shadow: 0 0 18px rgba(0, 255, 65, 0.5);
+}
+
+.formError {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #ff6b6b;
+}

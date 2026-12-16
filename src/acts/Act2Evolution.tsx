@@ -4,20 +4,32 @@ import { CodeEditor } from '../components/CodeEditor'
 import { HoldButton } from '../components/HoldButton'
 import { ERAS, LOGS, type LogLine } from '../content/eras'
 import styles from './Act2Evolution.module.css'
+import { currentLang, useLang, usePick, type Lang } from '../i18n'
+import { T } from '../i18n/strings'
 
 // jquery → angularjs → (intento fallido) error → done
 type Step = 'jquery' | 'angularjs' | 'error' | 'done'
 
 const LOG_INTERVAL = 320
-const INITIAL_LOGS: LogLine[] = [{ text: '# legacy detectado: cv.js (jQuery)', tone: 'muted' }]
+const INITIAL_LOGS: LogLine[] = [
+  {
+    text: currentLang() === 'es' ? '# legacy detectado: cv.js (jQuery)' : '# legacy detected: cv.js (jQuery)',
+    tone: 'muted',
+  },
+]
 
-const ACTIONS: Record<Exclude<Step, 'done'>, { label: string; tone: 'green' | 'red' }> = {
-  jquery: { label: 'Mantén pulsado · migrar a AngularJS', tone: 'green' },
-  angularjs: { label: 'Mantén pulsado · ng update', tone: 'green' },
-  error: { label: 'Mantén pulsado · refactorizar y reintentar', tone: 'red' },
+function actionsFor(lang: Lang): Record<Exclude<Step, 'done'>, { label: string; tone: 'green' | 'red' }> {
+  return {
+    jquery: { label: T.act2.holdJquery[lang], tone: 'green' },
+    angularjs: { label: T.act2.holdUpdate[lang], tone: 'green' },
+    error: { label: T.act2.holdRetry[lang], tone: 'red' },
+  }
 }
 
 export function Act2Evolution() {
+  const lang = useLang()
+  const ACTIONS = actionsFor(lang)
+  const tr = usePick()
   const [step, setStep] = useState<Step>('jquery')
   const [busy, setBusy] = useState(false)
   const [logs, setLogs] = useState<LogLine[]>(INITIAL_LOGS)
@@ -65,18 +77,17 @@ export function Act2Evolution() {
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
       >
-        <p className={styles.kicker}>// acto 02 · evolución</p>
+        <p className={styles.kicker}>{tr(T.act2.kicker)}</p>
         <h2 id="act2-title" className={styles.title}>
-          El código
+          {tr(T.act1.theCode)}
           <br />
-          <span>evoluciona.</span>
+          <span>{tr(T.act2.evolves)}</span>
         </h2>
         <p className={styles.body}>
-          He visto cambiar el frontend varias veces. Actualiza este componente a través de tres
-          épocas: mantén pulsado el botón.
+          {tr(T.act2.intro)}
         </p>
 
-        <ol className={styles.timeline} aria-label="Épocas">
+        <ol className={styles.timeline} aria-label={tr(T.act2.eras)}>
           {ERAS.map((era, i) => (
             <li key={era.id} data-state={i < eraIndex ? 'past' : i === eraIndex ? 'current' : 'future'}>
               <span>{era.name}</span>
@@ -93,9 +104,9 @@ export function Act2Evolution() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <p className={styles.doneTitle}>✔ Compilado sin errores</p>
+              <p className={styles.doneTitle}>{tr(T.act2.compiled)}</p>
               <p>
-                Eso es lo que hago: modernizar productos legacy paso a paso, sin parar producción.
+                {tr(T.act2.done)}
               </p>
               <button type="button" className={styles.reset} onClick={reset}>
                 ↺ Volver a jQuery
@@ -110,14 +121,14 @@ export function Act2Evolution() {
               transition={{ duration: 0.25 }}
             >
               <HoldButton
-                label={busy ? 'Ejecutando…' : ACTIONS[step].label}
+                label={busy ? tr(T.act2.running) : ACTIONS[step].label}
                 tone={ACTIONS[step].tone}
                 duration={step === 'error' ? 1800 : 1300}
                 disabled={busy}
                 onComplete={advance}
               />
               {step === 'error' && !busy && (
-                <p className={styles.hint}>AngularJS no se actualiza con un comando: hay que migrarlo.</p>
+                <p className={styles.hint}>{tr(T.act2.cannotUpdate)}</p>
               )}
             </motion.div>
           )}
@@ -135,7 +146,7 @@ export function Act2Evolution() {
       </motion.div>
 
       <p className={styles.next} aria-hidden>
-        {'// acto 03 · el construct ↓'}
+        {tr(T.act2.nextKicker)}
       </p>
     </section>
   )

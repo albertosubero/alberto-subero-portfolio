@@ -2,14 +2,13 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: min(22rem, 70vw);
-  aspect-ratio: 1.2;
+  width: min(23rem, 72vw);
+  aspect-ratio: 0.92;
 }
 
-.svg {
-  position: relative;
+.canvas {
   width: 100%;
-  overflow: visible;
+  height: 100%;
 }
 
 .body {
@@ -46,10 +45,6 @@
   stroke-linecap: round;
 }
 
-.root[data-ringing='true'] .body,
-.root[data-ringing='true'] .handset {
-  filter: drop-shadow(0 0 10px rgba(0, 255, 65, 0.6));
-}
 
 .waves {
   position: absolute;
@@ -92,5 +87,13 @@
   .waves i {
     animation: none;
     opacity: 0.3;
+  }
+}
+
+/* En estrecho el aparato llegaba hasta debajo de la cabecera fija */
+@media (max-width: 860px) {
+  .root {
+    width: min(20rem, 66vw);
+    margin-top: 2.5rem;
   }
 }
