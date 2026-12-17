@@ -3,7 +3,7 @@
  *
  * Nada que ver con la de antes: aquella era una escena de three.js que pesaba
  * cientos de kilobytes y ocupaba cinco pantallas de scroll. Esta es un canvas
- * plano detrás de todo el contenido, en gris y al diez por ciento de opacidad.
+ * plano detrás de todo el contenido, en verde y a muy baja opacidad.
  * Se intuye; no se mira.
  */
 
@@ -48,7 +48,7 @@ export function RainBackdrop() {
 
     // Sin movimiento: una sola pasada y se queda quieta.
     if (reduceMotion) {
-      ctx.fillStyle = 'rgba(242, 241, 236, 0.5)'
+      ctx.fillStyle = 'rgba(0, 255, 65, 0.5)'
       for (let i = 0; i < columns; i++) {
         for (let y = 0; y < canvas.height; y += SIZE) {
           if (Math.random() > 0.12) continue
@@ -72,7 +72,7 @@ export function RainBackdrop() {
         const y = drops[i]! * SIZE
         if (y > 0) {
           // La cabeza de la columna va más viva que el rastro que deja
-          ctx.fillStyle = 'rgba(242, 241, 236, 0.85)'
+          ctx.fillStyle = 'rgba(0, 255, 65, 0.9)'
           ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]!, i * SIZE, y)
         }
         // Al llegar abajo la columna no reaparece de inmediato: se reinicia con

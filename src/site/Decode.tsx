@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 
 import { DecodeText } from '../components/DecodeText'
+import styles from './Home.module.css'
 
 type Props = {
   text: string
@@ -40,7 +41,7 @@ export function Decode({ text, className, duration = 900 }: Props) {
 
   return (
     <span ref={ref} className={className}>
-      <DecodeText text={text} active={active} duration={duration} />
+      <DecodeText text={text} active={active} duration={duration} noiseClassName={styles.noise} />
     </span>
   )
 }

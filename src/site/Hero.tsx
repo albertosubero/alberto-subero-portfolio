@@ -72,7 +72,7 @@ export function Hero() {
         <BinaryPortrait
           portrait={profile.portrait}
           alt={tr(T.portraitAlt)}
-          ink="#f2f1ec"
+          ink="#2fd45f"
           paper="#181716"
           columns={72}
           reveal={false}

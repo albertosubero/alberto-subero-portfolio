@@ -23,7 +23,7 @@
   z-index: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.1;
+  opacity: 0.14;
   pointer-events: none;
 }
 
@@ -71,7 +71,7 @@
 }
 
 .navLinks a:hover {
-  color: var(--paper);
+  color: var(--green);
 }
 
 /* ------------------------------------------------------------ secciones */
@@ -89,17 +89,24 @@
   gap: clamp(20px, 4vw, 56px);
 }
 
+/* Los caracteres que aún no se han resuelto: el ruido es verde, la palabra
+   que queda debajo es hueso. El verde es el color del código, no del texto. */
+.noise {
+  color: var(--green);
+  opacity: 0.75;
+}
+
 .kana {
   display: block;
   margin-top: 6px;
-  color: rgba(242, 241, 236, 0.18);
+  color: rgba(0, 255, 65, 0.3);
   font-family: 'Noto Sans JP', var(--font-mono), sans-serif;
   font-size: 0.74rem;
   letter-spacing: 0.1em;
 }
 
 .label {
-  color: var(--faint);
+  color: var(--green-dim);
   font-family: var(--font-mono);
   font-size: 0.68rem;
   letter-spacing: 0.16em;
