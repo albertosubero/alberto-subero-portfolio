@@ -1,5 +1,7 @@
+/* Una sola pantalla fija: el scroll solo sirve para que las cifras se decodifiquen escalonadas */
 .root {
   position: relative;
+  height: 150vh;
   background:
     radial-gradient(ellipse at 50% 60%, rgba(0, 59, 0, 0.4), transparent 65%),
     linear-gradient(rgba(0, 255, 65, 0.035) 1px, transparent 1px) 0 0 / 100% 48px,
@@ -9,38 +11,26 @@
 .sticky {
   position: sticky;
   top: 0;
-  height: 100vh;
-  height: 100svh;
-  overflow: hidden;
-}
-
-.track {
-  display: flex;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  width: max-content;
-}
-
-.track > li {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  flex-shrink: 0;
-  height: 100%;
-  padding: 6rem clamp(1.5rem, 4vw, 4rem) 5rem;
+  gap: clamp(1.5rem, 3.5vh, 3rem);
+  height: 100vh;
+  height: 100svh;
+  padding: clamp(5rem, 11vh, 7rem) clamp(1.5rem, 5vw, 5rem) clamp(2.5rem, 6vh, 4rem);
+  overflow: hidden;
 }
 
-/* Ancha a propósito: la primera cifra debe empezar fuera de pantalla, aún en binario */
-.intro {
-  width: 64vw;
-  padding-left: clamp(1.5rem, 7vw, 7rem) !important;
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
 }
 
 .kicker {
-  margin: 0 0 1.25rem;
+  margin: 0 0 0.75rem;
   font-size: 0.8rem;
   color: var(--green-dim);
 }
@@ -49,8 +39,8 @@
   margin: 0;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(4rem, 11vw, 11rem);
-  line-height: 0.88;
+  font-size: clamp(2.6rem, 7vw, 6rem);
+  line-height: 0.9;
   text-transform: uppercase;
   color: var(--white);
 }
@@ -61,37 +51,39 @@
 }
 
 .hint {
-  margin: 2rem 0 0;
+  margin: 0;
   font-size: 0.85rem;
   color: rgba(245, 245, 240, 0.6);
 }
 
-.hint span {
-  display: inline-block;
-  color: var(--green);
-  animation: nudge 1.6s ease-in-out infinite;
+/* 3 + 2: las dos últimas cifras quedan centradas bajo las tres primeras */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(1rem, 2.5vh, 2rem) clamp(1rem, 2.5vw, 2.5rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .card {
-  width: min(58vw, 44rem);
+  position: relative;
+  padding: clamp(0.75rem, 1.6vh, 1.25rem) 0 clamp(0.75rem, 1.6vh, 1.25rem) clamp(0.9rem, 1.6vw, 1.5rem);
   border-left: 1px solid rgba(0, 255, 65, 0.18);
 }
 
 .index {
-  position: absolute;
-  top: 6rem;
-  left: clamp(1.5rem, 4vw, 4rem);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--green-dim);
 }
 
 .number {
   display: flex;
   align-items: flex-end;
-  height: clamp(7rem, 22vw, 19rem);
-  margin: 0;
+  height: clamp(3rem, 7.5vh, 5rem);
+  margin: 0.25rem 0 0;
   font-family: var(--font-display);
-  font-size: clamp(7rem, 22vw, 19rem);
+  font-size: clamp(3rem, 7.5vh, 5rem);
   line-height: 1;
   color: var(--white);
   font-variant-numeric: tabular-nums;
@@ -104,7 +96,7 @@
 /* En binario: monoespaciada, más pequeña y verde apagado */
 .card[data-phase='binary'] .number {
   font-family: var(--font-mono);
-  font-size: clamp(3rem, 9vw, 8rem);
+  font-size: clamp(1.6rem, 4vh, 2.6rem);
   font-weight: 700;
   letter-spacing: 0.05em;
   color: var(--green-dim);
@@ -114,7 +106,7 @@
 /* Instante de conversión: destello */
 .card[data-phase='convert'] .number {
   font-family: var(--font-mono);
-  font-size: clamp(3rem, 9vw, 8rem);
+  font-size: clamp(1.6rem, 4vh, 2.6rem);
   font-weight: 700;
   letter-spacing: 0.05em;
   color: #eaffef;
@@ -124,16 +116,16 @@
 }
 
 .binary {
-  min-height: 1.5em;
-  margin: 1rem 0 0;
-  font-size: clamp(0.8rem, 1.3vw, 1rem);
+  min-height: 1.4em;
+  margin: 0.4rem 0 0;
+  font-size: clamp(0.7rem, 1vw, 0.85rem);
   color: var(--green);
   opacity: 0.8;
 }
 
 .label {
-  margin: 1.5rem 0 0;
-  font-size: clamp(0.85rem, 1.4vw, 1.05rem);
+  margin: 0.6rem 0 0;
+  font-size: clamp(0.78rem, 1.1vw, 0.95rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -141,22 +133,31 @@
 }
 
 .detail {
-  margin: 0.4rem 0 0;
+  margin: 0.25rem 0 0;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: clamp(0.75rem, 1vw, 0.88rem);
   color: rgba(245, 245, 240, 0.55);
 }
 
 .outro {
-  width: min(70vw, 52rem);
-  border-left: 1px solid rgba(0, 255, 65, 0.18);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  padding-top: clamp(0.75rem, 2vh, 1.5rem);
+  border-top: 1px solid rgba(0, 255, 65, 0.18);
+}
+
+.outro .kicker {
+  margin: 0;
 }
 
 .outroText {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2.4rem, 5.5vw, 5.5rem);
-  line-height: 1;
+  font-size: clamp(1.1rem, 2.4vw, 2rem);
+  line-height: 1.1;
   text-transform: uppercase;
   color: var(--white);
 }
@@ -165,33 +166,36 @@
   color: var(--green);
 }
 
-.progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--green);
-  box-shadow: 0 0 12px var(--green);
-  transform-origin: left;
-}
-
-@keyframes nudge {
-  50% {
-    transform: translateX(6px);
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 760px) {
-  .intro,
-  .card,
-  .outro {
-    width: 86vw;
+/* En movil no caben 5 filas: dos columnas y la ultima cifra ocupa el ancho */
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.6rem 0.75rem;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .hint span {
-    animation: none;
+  .card:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .number {
+    height: clamp(2.2rem, 5.5vh, 3rem);
+    font-size: clamp(2.2rem, 5.5vh, 3rem);
+  }
+
+  .card[data-phase='binary'] .number,
+  .card[data-phase='convert'] .number {
+    font-size: clamp(1.2rem, 3vh, 1.6rem);
+  }
+
+  .detail,
+  .hint,
+  .outro .kicker {
+    display: none;
   }
 }

@@ -1,0 +1,225 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 980px);
+  height: min(78vh, 680px);
+  margin: 0 auto;
+  border: 1px solid rgba(0, 255, 65, 0.28);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, rgba(0, 143, 17, 0.06), rgba(0, 0, 0, 0)),
+    rgba(4, 10, 5, 0.86);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 80px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  cursor: text;
+}
+
+/* ------------------------------------------------------------ barra */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.18);
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(0, 255, 65, 0.25);
+}
+
+.title {
+  color: rgba(245, 245, 240, 0.55);
+}
+
+.mode {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid rgba(0, 255, 65, 0.35);
+  border-radius: 999px;
+  color: var(--green);
+  font-size: 0.64rem;
+}
+
+/* ------------------------------------------------------------ pantalla */
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  padding: 18px 20px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.65;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 255, 65, 0.3) transparent;
+}
+
+.log {
+  display: block;
+}
+
+.out {
+  color: rgba(245, 245, 240, 0.86);
+  white-space: pre-wrap;
+}
+
+.dim {
+  color: rgba(245, 245, 240, 0.42);
+  white-space: pre-wrap;
+}
+
+.head {
+  margin-top: 2px;
+  color: var(--green);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.err {
+  color: #ff8a7a;
+}
+
+.in {
+  color: rgba(245, 245, 240, 0.7);
+  word-break: break-word;
+}
+
+.in span {
+  color: var(--green-dim);
+}
+
+.gap {
+  height: 0.75em;
+}
+
+.linkRow {
+  line-height: 1.9;
+}
+
+.link {
+  color: var(--green);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(0, 255, 65, 0.35);
+  word-break: break-all;
+}
+
+.link:hover {
+  background: rgba(0, 255, 65, 0.12);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 6px;
+}
+
+.tags span {
+  padding: 1px 8px;
+  border: 1px solid rgba(0, 255, 65, 0.22);
+  border-radius: 999px;
+  color: rgba(245, 245, 240, 0.72);
+  font-size: 0.74rem;
+}
+
+/* ------------------------------------------------------------ prompt */
+
+.prompt {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.caret {
+  flex: none;
+  color: var(--green-dim);
+  white-space: nowrap;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  caret-color: var(--green);
+}
+
+.input:focus {
+  outline: none;
+}
+
+.input::placeholder {
+  color: rgba(245, 245, 240, 0.25);
+}
+
+/* ------------------------------------------------------------ comandos */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(0, 255, 65, 0.18);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.chips button {
+  padding: 3px 10px;
+  border: 1px solid rgba(0, 255, 65, 0.25);
+  border-radius: 999px;
+  background: none;
+  color: rgba(245, 245, 240, 0.7);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.chips button:hover {
+  border-color: var(--green);
+  background: rgba(0, 255, 65, 0.1);
+  color: var(--green);
+}
+
+@media (max-width: 720px) {
+  .root {
+    height: min(80vh, 620px);
+    border-radius: 8px;
+  }
+
+  .screen {
+    padding: 14px 14px 16px;
+    font-size: 0.8rem;
+  }
+
+  /* En móvil el prompt entero no cabe junto al texto que se teclea */
+  .caret::after {
+    content: '~$';
+  }
+
+  .caret {
+    font-size: 0;
+  }
+
+  .caret::after {
+    font-size: 0.8rem;
+  }
+}

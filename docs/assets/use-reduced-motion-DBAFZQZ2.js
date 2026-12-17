@@ -1,0 +1,1 @@
+import{d as e,f as t,h as n,p as r,v as i}from"./LangSwitch-ulaH10LO.js";var a=i(n(),1);function o(){!t.current&&e();let[n]=(0,a.useState)(r.current);return n}export{o as t};

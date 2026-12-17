@@ -1,12 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import {
-  motion,
-  useMotionValueEvent,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type MotionValue,
-} from 'framer-motion'
+import { useEffect, useRef, useState } from 'react'
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, type Variants } from 'framer-motion'
 import { stats, type Stat } from '../content/stats'
 import styles from './Act4Numbers.module.css'
 import { usePick } from '../i18n'
@@ -15,6 +8,11 @@ import { T } from '../i18n/strings'
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const randomBit = () => (Math.random() < 0.5 ? '0' : '1')
 
+/** La decodificación corre por tiempo, no por scroll: un solo disparo al entrar. */
+const DECODE_MS = 1150
+const STAGGER_MS = 130
+
+type Phase = 'idle' | 'in' | 'out'
 type Frame = { phase: 'binary' | 'convert' | 'decimal'; main: string; sub: string }
 
 /**
@@ -42,36 +40,45 @@ function frameAt(t: number, stat: Stat): Frame {
   }
 }
 
-function StatCard({ stat, index, x }: { stat: Stat; index: number; x: MotionValue<number> }) {
+const cellVariants: Variants = {
+  idle: { opacity: 0, y: 26 },
+  in: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } },
+  out: { opacity: 0, y: -26, transition: { duration: 0.4, ease: [0.4, 0, 1, 1] } },
+}
+
+const gridVariants: Variants = {
+  idle: {},
+  in: { transition: { staggerChildren: STAGGER_MS / 1000 } },
+  out: { transition: { staggerChildren: 0.05 } },
+}
+
+function StatCell({ stat, index, phase }: { stat: Stat; index: number; phase: Phase }) {
   const tr = usePick()
-  const ref = useRef<HTMLLIElement>(null)
   const reduceMotion = useReducedMotion()
   const [frame, setFrame] = useState<Frame>(() => frameAt(reduceMotion ? 1 : 0, stat))
 
-  // Avance de la tarjeta: 0 cuando su centro entra por la derecha, 1 al llegar al 40% del ancho
-  // x puede cambiar mientras el padre renderiza (al medir la pista): el setState va al siguiente frame
-  const pending = useRef(0)
-  const update = (xv: number) => {
-    cancelAnimationFrame(pending.current)
-    pending.current = requestAnimationFrame(() => {
-      const el = ref.current
-      if (!el || reduceMotion) return
-      const vw = window.innerWidth
-      const center = el.offsetLeft + el.offsetWidth / 2 + xv
-      setFrame(frameAt(clamp01((vw - center) / (vw * 0.6)), stat))
-    })
-  }
-  useMotionValueEvent(x, 'change', update)
-  // Estado inicial al montar; después solo se actualiza con el scroll
-  useLayoutEffect(() => {
-    update(x.get())
-    return () => cancelAnimationFrame(pending.current)
-  }, [])
+  // Un solo disparo al entrar: el reloj lo lleva rAF, el scroll ya no participa
+  useEffect(() => {
+    if (phase !== 'in') return
+    if (reduceMotion) {
+      setFrame(frameAt(1, stat))
+      return
+    }
+    const begin = performance.now() + index * STAGGER_MS
+    let raf = 0
+    const tick = (now: number) => {
+      const t = clamp01((now - begin) / DECODE_MS)
+      setFrame(frameAt(t, stat))
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [phase, reduceMotion, index, stat])
 
   return (
-    <li ref={ref} className={styles.card} data-phase={frame.phase}>
+    <motion.li className={styles.card} data-phase={frame.phase} variants={cellVariants}>
       <span className={styles.index}>({String(index + 1).padStart(2, '0')})</span>
-      <p className={styles.number} aria-label={`${stat.prefix ?? ''}${stat.value} ${stat.label}`}>
+      <p className={styles.number} aria-label={`${stat.prefix ?? ''}${stat.value} ${tr(stat.label)}`}>
         <span aria-hidden>{frame.main}</span>
       </p>
       <p className={styles.binary} aria-hidden>
@@ -79,70 +86,48 @@ function StatCard({ stat, index, x }: { stat: Stat; index: number; x: MotionValu
       </p>
       <p className={styles.label}>{tr(stat.label)}</p>
       <p className={styles.detail}>{tr(stat.detail)}</p>
-    </li>
+    </motion.li>
   )
 }
 
 export function Act4Numbers() {
   const tr = usePick()
   const sectionRef = useRef<HTMLElement>(null)
-  const trackRef = useRef<HTMLUListElement>(null)
-  const [distance, setDistance] = useState(0)
-  const distanceRef = useRef(0)
+  const [phase, setPhase] = useState<Phase>('idle')
 
-  // El scroll vertical de la sección equivale exactamente al recorrido horizontal
-  useLayoutEffect(() => {
-    const measure = () => {
-      const d = Math.max(0, trackRef.current!.scrollWidth - window.innerWidth)
-      distanceRef.current = d
-      setDistance(d)
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
-
+  // La sección es sticky, así que `useInView` no sirve: se mide con dos umbrales
+  // de avance. Entrar y salir son estados, no una interpolación con el scroll.
   const { scrollYProgress: p } = useScroll({ target: sectionRef, offset: ['start start', 'end end'] })
-  const x = useTransform(p, (v) => -v * distanceRef.current)
+  useMotionValueEvent(p, 'change', (v) => {
+    setPhase(v > 0.82 ? 'out' : v > 0.02 ? 'in' : 'idle')
+  })
 
   return (
-    <section
-      ref={sectionRef}
-      className={styles.root}
-      style={{ height: `calc(100vh + ${distance}px)` }}
-      data-act="04"
-      aria-labelledby="act4-title"
-    >
-      <div className={styles.sticky}>
-        <motion.ul ref={trackRef} className={styles.track} style={{ x }}>
-          <li className={styles.intro}>
+    <section ref={sectionRef} className={styles.root} data-act="04" aria-labelledby="act4-title">
+      <motion.div className={styles.sticky} initial="idle" animate={phase} variants={gridVariants}>
+        <motion.header className={styles.head} variants={cellVariants}>
+          <div>
             <p className={styles.kicker}>{tr(T.act4.kicker)}</p>
             <h2 id="act4-title" className={styles.title}>
-              {tr(T.act4.titleTop)}
-              <br />
-              <span>{tr(T.act4.titleBottom)}</span>
+              {tr(T.act4.titleTop)} <span>{tr(T.act4.titleBottom)}</span>
             </h2>
-            <p className={styles.hint}>
-              {tr(T.act4.binaryHint)} <span aria-hidden>→</span>
-            </p>
-          </li>
+          </div>
+          <p className={styles.hint}>{tr(T.act4.binaryHint)}</p>
+        </motion.header>
 
+        <motion.ul className={styles.grid} variants={gridVariants}>
           {stats.map((stat, i) => (
-            <StatCard key={stat.label.es} stat={stat} index={i} x={x} />
+            <StatCell key={stat.label.es} stat={stat} index={i} phase={phase} />
           ))}
-
-          <li className={styles.outro}>
-            <p className={styles.kicker}>{tr(T.act4.nextKicker)}</p>
-            <p className={styles.outroText}>
-              {tr(T.act4.partial)}
-              <br />
-              <span>{tr(T.act4.rest)}</span>
-            </p>
-          </li>
         </motion.ul>
 
-        <motion.div className={styles.progress} style={{ scaleX: p }} aria-hidden />
-      </div>
+        <motion.footer className={styles.outro} variants={cellVariants}>
+          <p className={styles.outroText}>
+            {tr(T.act4.partial)} <span>{tr(T.act4.rest)}</span>
+          </p>
+          <p className={styles.kicker}>{tr(T.act4.nextKicker)}</p>
+        </motion.footer>
+      </motion.div>
     </section>
   )
 }

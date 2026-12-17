@@ -6,14 +6,19 @@ const Act0Scene = lazy(() => import('./acts/Act0Scene').then((m) => ({ default: 
 
 // Three.js y el postprocesado solo se descargan para la pastilla roja
 const loadStory = () => import('./acts/MatrixStory')
+
+// La terminal se está probando en #ai; de momento no toca el recorrido.
+const TerminalPage = lazy(() => import('./terminal/TerminalPage').then((m) => ({ default: m.TerminalPage })))
 const MatrixStory = lazy(() => loadStory().then((m) => ({ default: m.MatrixStory })))
 
-type Stage = 'intro' | 'matrix' | 'classic'
+type Stage = 'intro' | 'matrix' | 'classic' | 'ai'
 
-// #cv entra directo al CV clásico (enlace para reclutadores); #matrix salta la intro.
+// #cv entra directo al CV clásico (enlace para reclutadores); #matrix salta la intro;
+// #ai abre la terminal.
 function stageFromHash(): Stage {
   if (location.hash === '#cv') return 'classic'
   if (location.hash === '#matrix') return 'matrix'
+  if (location.hash === '#ai') return 'ai'
   return 'intro'
 }
 
@@ -22,7 +27,7 @@ export default function App() {
 
   useEffect(() => {
     document.body.dataset.stage = stage
-    const hash = stage === 'classic' ? '#cv' : stage === 'matrix' ? '#matrix' : ''
+    const hash = stage === 'classic' ? '#cv' : stage === 'matrix' ? '#matrix' : stage === 'ai' ? '#ai' : ''
     if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname)
   }, [stage])
 
@@ -33,6 +38,12 @@ export default function App() {
   }, [])
 
   if (stage === 'classic') return <ClassicCV onMatrix={() => setStage('matrix')} />
+  if (stage === 'ai')
+    return (
+      <Suspense fallback={null}>
+        <TerminalPage onStory={() => setStage('matrix')} onClassic={() => setStage('classic')} />
+      </Suspense>
+    )
   if (stage === 'matrix')
     return (
       <Suspense fallback={null}>
