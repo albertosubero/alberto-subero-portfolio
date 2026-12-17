@@ -1,25 +1,23 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ClassicCV } from './acts/ClassicCV'
 
-// La intro vive dentro de un CRT 3D: va en su propio chunk, como la historia
+// La intro vive dentro de un CRT 3D: va en su propio chunk, como el sitio
 const Act0Scene = lazy(() => import('./acts/Act0Scene').then((m) => ({ default: m.Act0Scene })))
 
-// Three.js y el postprocesado solo se descargan para la pastilla roja
-const loadStory = () => import('./acts/MatrixStory')
+// El sitio entero (incluida la terminal) se descarga al elegir la pastilla roja
+const loadSite = () => import('./site/Home')
+const Home = lazy(() => loadSite().then((m) => ({ default: m.Home })))
 
-// La terminal se está probando en #ai; de momento no toca el recorrido.
-const TerminalPage = lazy(() => import('./terminal/TerminalPage').then((m) => ({ default: m.TerminalPage })))
-const MatrixStory = lazy(() => loadStory().then((m) => ({ default: m.MatrixStory })))
+type Stage = 'intro' | 'site' | 'classic'
 
-type Stage = 'intro' | 'matrix' | 'classic' | 'ai'
-
-// #cv entra directo al CV clásico (enlace para reclutadores); #matrix salta la intro;
-// #ai abre la terminal.
+// #cv entra directo al CV clásico, que es el enlace para reclutadores. Con
+// cualquier otro hash se entra al sitio sin pasar por la intro: así funcionan
+// tanto las direcciones viejas (#matrix, #ai) como un enlace guardado a
+// #contacto, que si no aterrizaba en la pantalla de las píldoras.
 function stageFromHash(): Stage {
-  if (location.hash === '#cv') return 'classic'
-  if (location.hash === '#matrix') return 'matrix'
-  if (location.hash === '#ai') return 'ai'
-  return 'intro'
+  const hash = location.hash
+  if (hash === '#cv') return 'classic'
+  return hash.length > 1 ? 'site' : 'intro'
 }
 
 export default function App() {
@@ -27,7 +25,10 @@ export default function App() {
 
   useEffect(() => {
     document.body.dataset.stage = stage
-    const hash = stage === 'classic' ? '#cv' : stage === 'matrix' ? '#matrix' : stage === 'ai' ? '#ai' : ''
+    // Dentro del sitio el hash lo manda el ancla que esté mirando el visitante,
+    // así que solo se fuerza al entrar, no en cada scroll.
+    if (stage === 'site') return
+    const hash = stage === 'classic' ? '#cv' : ''
     if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname)
   }, [stage])
 
@@ -37,25 +38,16 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  if (stage === 'classic') return <ClassicCV onMatrix={() => setStage('matrix')} />
-  if (stage === 'ai')
+  if (stage === 'classic') return <ClassicCV onMatrix={() => setStage('site')} />
+  if (stage === 'site')
     return (
       <Suspense fallback={null}>
-        <TerminalPage onStory={() => setStage('matrix')} onClassic={() => setStage('classic')} />
-      </Suspense>
-    )
-  if (stage === 'matrix')
-    return (
-      <Suspense fallback={null}>
-        <MatrixStory onClassic={() => setStage('classic')} onRestart={() => setStage('intro')} />
+        <Home onClassic={() => setStage('classic')} onRestart={() => setStage('intro')} />
       </Suspense>
     )
   return (
     <Suspense fallback={null}>
-      <Act0Scene
-        onReady={loadStory}
-        onChoose={(c) => setStage(c === 'red' ? 'matrix' : 'classic')}
-      />
+      <Act0Scene onReady={loadSite} onChoose={(c) => setStage(c === 'red' ? 'site' : 'classic')} />
     </Suspense>
   )
 }

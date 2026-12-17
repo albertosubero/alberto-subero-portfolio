@@ -7,9 +7,20 @@
   --blue: #1e5bff;
   --white: #f5f5f0;
 
+  /* Paleta sobria del sitio que hay detrás de la píldora roja. El negro Matrix
+     se queda para la intro; aquí el fondo es un gris muy oscuro y cálido y el
+     verde solo asoma en la terminal, los enlaces y el estado "disponible". */
+  --ink: #181716;
+  --ink-soft: #201f1c;
+  --paper: #f2f1ec;
+  --muted: rgba(242, 241, 236, 0.52);
+  --faint: rgba(242, 241, 236, 0.3);
+  --hair: rgba(242, 241, 236, 0.12);
+
   --font-display: 'Anton', 'Arial Narrow', sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
   --font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
 
   color-scheme: dark;
 }
@@ -28,6 +39,13 @@ body {
   color: var(--green);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
+}
+
+/* El sitio sobrio: fondo cálido, texto hueso */
+body[data-stage='site'] {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans);
 }
 
 /* La pastilla azul despierta en un mundo claro y cómodo */

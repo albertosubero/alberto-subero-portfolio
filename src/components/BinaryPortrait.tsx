@@ -3,7 +3,6 @@ import { useReducedMotion } from 'framer-motion'
 import { FULL_IMAGE, loadPortrait, type Portrait } from '../lib/portrait'
 import styles from './BinaryPortrait.module.css'
 
-const INK = '#0d0208'
 const SCAN = '#00b833'
 const FRAME_MS = 1000 / 30
 // Tras aparecer: un momento en binario y luego el barrido hasta la foto
@@ -15,6 +14,10 @@ type Props = {
   portrait: Portrait | null
   alt: string
   columns?: number
+  /** Color de los dígitos. Oscuro sobre fondo claro, claro sobre fondo oscuro. */
+  ink?: string
+  /** Lo que se pinta bajo la lente, allí donde la foto ya se reveló. */
+  paper?: string
 }
 
 /** Silueta de busto provisional mientras no haya foto. */
@@ -73,7 +76,7 @@ function drawCover(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, wid
  * Retrato hecho de ceros y unos que, al aparecer, se descifra solo hasta la foto real.
  * Después, una "lente" bajo el cursor vuelve a mostrar el código que hay debajo.
  */
-export function BinaryPortrait({ portrait, alt, columns = 84 }: Props) {
+export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', paper = '#fff' }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointer = useRef({ x: 0, y: 0, active: false })
   const reduceMotion = useReducedMotion()
@@ -165,7 +168,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84 }: Props) {
           ctx.clip()
           ctx.beginPath()
           ctx.arc(px, py, lens, 0, Math.PI * 2)
-          ctx.fillStyle = '#fff'
+          ctx.fillStyle = paper
           ctx.fill()
           ctx.restore()
         }
@@ -188,7 +191,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84 }: Props) {
             if (d < 0.12 && !edge) continue
             if (!reduceMotion && Math.random() < 0.015) bits[i] ^= 1
             ctx.globalAlpha = scan ? 1 : Math.pow(d, 0.85)
-            ctx.fillStyle = scan ? SCAN : INK
+            ctx.fillStyle = scan ? SCAN : ink
             ctx.fillText(bits[i] ? '1' : '0', x, y)
           }
         }
@@ -221,7 +224,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84 }: Props) {
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [portrait, columns, reduceMotion])
+  }, [portrait, columns, reduceMotion, ink, paper])
 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
