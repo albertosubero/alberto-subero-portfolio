@@ -64,9 +64,13 @@ export function RainBackdrop() {
       if (document.hidden || now - last < FRAME_MS) return
       last = now
 
-      // El rastro: en lugar de borrar, se tapa con un velo del color del fondo
-      ctx.fillStyle = 'rgba(24, 23, 22, 0.08)'
+      // El rastro se desvanece borrando opacidad, no pintando un velo oscuro:
+      // encima de un degradado, un velo acabaría formando un rectángulo plano
+      // que lo aplana. Así el canvas sigue siendo transparente de verdad.
+      ctx.globalCompositeOperation = 'destination-out'
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.09)'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.globalCompositeOperation = 'source-over'
 
       for (let i = 0; i < columns; i++) {
         const y = drops[i]! * SIZE

@@ -10,8 +10,8 @@
   /* Paleta sobria del sitio que hay detrás de la píldora roja. El negro Matrix
      se queda para la intro; aquí el fondo es un gris muy oscuro y cálido y el
      verde solo asoma en la terminal, los enlaces y el estado "disponible". */
-  --ink: #181716;
-  --ink-soft: #201f1c;
+  --ink: #0e0d0c;
+  --ink-soft: #151413;
   --paper: #f2f1ec;
   --muted: rgba(242, 241, 236, 0.52);
   --faint: rgba(242, 241, 236, 0.3);

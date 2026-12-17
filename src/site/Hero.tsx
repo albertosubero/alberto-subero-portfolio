@@ -73,7 +73,7 @@ export function Hero() {
           portrait={profile.portrait}
           alt={tr(T.portraitAlt)}
           ink="#2fd45f"
-          paper="#181716"
+          paper="#0c0b0b"
           columns={72}
           reveal={false}
           invert
