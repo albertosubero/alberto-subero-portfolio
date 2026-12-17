@@ -9,6 +9,7 @@
 import { BinaryPortrait } from '../components/BinaryPortrait'
 import { profile } from '../content/profile'
 import { usePick } from '../i18n'
+import { Decode } from './Decode'
 import styles from './Home.module.css'
 
 const T = {
@@ -46,10 +47,10 @@ export function Hero() {
 
         <h1 className={styles.title} aria-label={tr(T.aria)}>
           <span className={styles.serif} aria-hidden>
-            {tr(T.line1)}
+            <Decode text={tr(T.line1)} duration={800} />
           </span>
           <span className={styles.display} aria-hidden>
-            {tr(T.line2)}
+            <Decode text={tr(T.line2)} duration={1100} />
           </span>
         </h1>
 
@@ -67,12 +68,16 @@ export function Hero() {
       </div>
 
       <div className={styles.portraitBox}>
+        {/* Nunca se convierte en foto: la cara solo asoma bajo el cursor. */}
         <BinaryPortrait
           portrait={profile.portrait}
           alt={tr(T.portraitAlt)}
           ink="#f2f1ec"
           paper="#181716"
           columns={72}
+          reveal={false}
+          invert
+          cropped
         />
       </div>
     </header>

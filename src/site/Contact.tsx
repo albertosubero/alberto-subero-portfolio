@@ -10,6 +10,7 @@ import { useState, type FormEvent } from 'react'
 
 import { profile } from '../content/profile'
 import { usePick } from '../i18n'
+import { Decode } from './Decode'
 import styles from './Home.module.css'
 
 const ACCESS_KEY = import.meta.env.VITE_WEB3FORMS_KEY as string | undefined
@@ -18,6 +19,7 @@ type Status = 'idle' | 'sending' | 'sent' | 'error'
 
 const T = {
   label: { es: '✦ Contacto', en: '✦ Contact' },
+  kana: { es: 'コンタクト', en: 'コンタクト' },
   title: { es: 'Cuéntame qué necesitas', en: 'Tell me what you need' },
   available: { es: 'Disponible para proyectos', en: 'Available for work' },
   busy: { es: 'Agenda completa ahora mismo', en: 'Fully booked right now' },
@@ -95,7 +97,12 @@ export function Contact() {
   return (
     <section className={styles.section} id="contacto">
       <div className={styles.grid}>
-        <p className={styles.label}>{tr(T.label)}</p>
+        <p className={styles.label}>
+          <Decode text={tr(T.label)} />
+          <span className={styles.kana} aria-hidden>
+            {tr(T.kana)}
+          </span>
+        </p>
 
         <div>
           {profile.available ? (
@@ -107,7 +114,7 @@ export function Contact() {
           )}
 
           <h2 className={styles.lede} style={{ margin: '14px 0 30px', fontSize: '1.4rem' }}>
-            {tr(T.title)}
+            <Decode text={tr(T.title)} />
           </h2>
 
           {status === 'sent' ? (

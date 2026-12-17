@@ -13,6 +13,8 @@ import { Terminal } from '../terminal/Terminal'
 import { Contact } from './Contact'
 import { Experience } from './Experience'
 import { Hero } from './Hero'
+import { RainBackdrop } from './RainBackdrop'
+import { Decode } from './Decode'
 import { Stack } from './Stack'
 import styles from './Home.module.css'
 
@@ -23,6 +25,7 @@ const T = {
   navAi: { es: 'Terminal', en: 'Terminal' },
   navContact: { es: 'Contacto', en: 'Contact' },
   aiLabel: { es: '✦ Pregunta', en: '✦ Ask' },
+  aiKana: { es: 'ターミナル', en: 'ターミナル' },
   aiIntro: {
     es: 'Lo que no esté arriba, pregúntalo aquí. Responde con lo que hay en el CV y, cuando no lo sabe, lo dice.',
     en: 'Anything not covered above, ask it here. It answers from the CV, and says so when it does not know.',
@@ -37,6 +40,8 @@ export function Home({ onClassic, onRestart }: { onClassic: () => void; onRestar
 
   return (
     <div className={styles.page}>
+      <RainBackdrop />
+
       <nav className={styles.nav}>
         <a className={styles.brand} href="#top">
           {tr(T.brand)}
@@ -57,7 +62,12 @@ export function Home({ onClassic, onRestart }: { onClassic: () => void; onRestar
 
         <section className={styles.section} id="ia">
           <div className={styles.grid}>
-            <p className={styles.label}>{tr(T.aiLabel)}</p>
+            <p className={styles.label}>
+              <Decode text={tr(T.aiLabel)} />
+              <span className={styles.kana} aria-hidden>
+                {tr(T.aiKana)}
+              </span>
+            </p>
             <div>
               <p className={styles.sub} style={{ margin: '0 0 24px' }}>
                 {tr(T.aiIntro)}

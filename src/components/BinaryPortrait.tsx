@@ -18,6 +18,18 @@ type Props = {
   ink?: string
   /** Lo que se pinta bajo la lente, allí donde la foto ya se reveló. */
   paper?: string
+  /**
+   * Con `false` el retrato se queda en ceros y unos para siempre y la foto
+   * solo asoma dentro de la lente que sigue al cursor.
+   */
+  reveal?: boolean
+  /**
+   * Sobre fondo oscuro hay que invertir: los dígitos marcan lo que la foto
+   * tiene de claro, no de oscuro, o la imagen sale en negativo.
+   */
+  invert?: boolean
+  /** Con `true` se usa el recorte de cara y hombros en vez de la foto entera. */
+  cropped?: boolean
 }
 
 /** Silueta de busto provisional mientras no haya foto. */
@@ -76,7 +88,16 @@ function drawCover(ctx: CanvasRenderingContext2D, source: HTMLCanvasElement, wid
  * Retrato hecho de ceros y unos que, al aparecer, se descifra solo hasta la foto real.
  * Después, una "lente" bajo el cursor vuelve a mostrar el código que hay debajo.
  */
-export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', paper = '#fff' }: Props) {
+export function BinaryPortrait({
+  portrait,
+  alt,
+  columns = 84,
+  ink = '#0d0208',
+  paper = '#fff',
+  reveal = true,
+  invert = false,
+  cropped = false,
+}: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const pointer = useRef({ x: 0, y: 0, active: false })
   const reduceMotion = useReducedMotion()
@@ -93,7 +114,9 @@ export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', p
     const dpr = Math.min(window.devicePixelRatio, 2)
 
     // Con foto se usa la imagen completa, sin recorte
-    const fullPhoto = portrait ? loadPortrait({ ...portrait, crop: FULL_IMAGE }) : Promise.resolve(null)
+    const fullPhoto = portrait
+      ? loadPortrait(cropped ? portrait : { ...portrait, crop: FULL_IMAGE })
+      : Promise.resolve(null)
 
     fullPhoto.then((full) => {
       if (cancelled) return
@@ -117,7 +140,10 @@ export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', p
       drawCover(sctx, source, columns, rows)
       const data = sctx.getImageData(0, 0, columns, rows).data
       const darkness = new Float32Array(columns * rows)
-      for (let i = 0; i < darkness.length; i++) darkness[i] = 1 - data[i * 4] / 255
+      for (let i = 0; i < darkness.length; i++) {
+        const value = data[i * 4]! / 255
+        darkness[i] = invert ? value : 1 - value
+      }
       if (portrait) stretchLevels(darkness)
 
       // La foto final: completa, ocupando todo el rectángulo y sin fundidos
@@ -143,7 +169,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', p
         const py = pointer.current.y * dpr
 
         // Revelado: una línea baja fila a fila y convierte el binario en la foto
-        const t = reduceMotion ? 1 : revealStart === null ? 0 : (now - revealStart - REVEAL_DELAY) / REVEAL_MS
+        const t = !reveal ? 0 : reduceMotion ? 1 : revealStart === null ? 0 : (now - revealStart - REVEAL_DELAY) / REVEAL_MS
         const progress = Math.min(1, Math.max(0, t))
         const revealRow = progress * (rows + 4) - 2
         const revealY = Math.max(0, revealRow * cell)
@@ -213,7 +239,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', p
     const observer = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting
-        if (revealStart === null && entry.intersectionRatio >= 0.5) revealStart = performance.now()
+        if (reveal && revealStart === null && entry.intersectionRatio >= 0.5) revealStart = performance.now()
       },
       { threshold: [0, 0.5] },
     )
@@ -224,7 +250,7 @@ export function BinaryPortrait({ portrait, alt, columns = 84, ink = '#0d0208', p
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [portrait, columns, reduceMotion, ink, paper])
+  }, [portrait, columns, reduceMotion, ink, paper, reveal, invert, cropped])
 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()

@@ -8,10 +8,12 @@
 import { racks } from '../content/stack'
 import { profile } from '../content/profile'
 import { usePick } from '../i18n'
+import { Decode } from './Decode'
 import styles from './Home.module.css'
 
 const T = {
   label: { es: '✦ Stack', en: '✦ Stack' },
+  kana: { es: 'スタック', en: 'スタック' },
   intro: {
     es: 'Angular es la casa; el resto son herramientas que uso cuando el problema las pide.',
     en: 'Angular is home; the rest are tools I reach for when the problem asks for them.',
@@ -25,7 +27,12 @@ export function Stack() {
   return (
     <section className={styles.section} id="stack">
       <div className={styles.grid}>
-        <p className={styles.label}>{tr(T.label)}</p>
+        <p className={styles.label}>
+          <Decode text={tr(T.label)} />
+          <span className={styles.kana} aria-hidden>
+            {tr(T.kana)}
+          </span>
+        </p>
 
         <div>
           <p className={styles.sub} style={{ margin: '0 0 30px' }}>

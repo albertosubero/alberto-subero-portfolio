@@ -12,10 +12,12 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { profile } from '../content/profile'
 import { projectCompany } from '../content/stages'
 import { usePick } from '../i18n'
+import { Decode } from './Decode'
 import styles from './Home.module.css'
 
 const T = {
   label: { es: '✦ Experiencia', en: '✦ Experience' },
+  kana: { es: 'エクスペリエンス', en: 'エクスペリエンス' },
   hint: {
     es: 'Despliega el puesto que te interese.',
     en: 'Open whichever role interests you.',
@@ -31,7 +33,12 @@ export function Experience() {
   return (
     <section className={styles.section} id="experiencia">
       <div className={styles.grid}>
-        <p className={styles.label}>{tr(T.label)}</p>
+        <p className={styles.label}>
+          <Decode text={tr(T.label)} />
+          <span className={styles.kana} aria-hidden>
+            {tr(T.kana)}
+          </span>
+        </p>
 
         <div>
           <p className={styles.sub} style={{ margin: '0 0 10px' }}>

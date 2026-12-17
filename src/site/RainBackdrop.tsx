@@ -1,0 +1,93 @@
+/**
+ * La lluvia de glifos, de vuelta como papel pintado.
+ *
+ * Nada que ver con la de antes: aquella era una escena de three.js que pesaba
+ * cientos de kilobytes y ocupaba cinco pantallas de scroll. Esta es un canvas
+ * plano detrás de todo el contenido, en gris y al diez por ciento de opacidad.
+ * Se intuye; no se mira.
+ */
+
+import { useEffect, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
+
+import styles from './Home.module.css'
+
+/** Katakana de media anchura y cifras, como en la película. */
+const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789'
+const SIZE = 15
+const FRAME_MS = 1000 / 24
+
+export function RainBackdrop() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const reduceMotion = useReducedMotion()
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let frame = 0
+    let drops: number[] = []
+    let columns = 0
+
+    // Resolución de pantalla sin más: al diez por ciento de opacidad y detrás
+    // del texto, duplicar píxeles para pantallas retina no se nota y cuesta.
+    const resize = () => {
+      canvas.width = canvas.clientWidth
+      canvas.height = canvas.clientHeight
+      columns = Math.ceil(canvas.width / SIZE)
+      drops = Array.from({ length: columns }, () => Math.random() * -60)
+      ctx.font = `${SIZE}px "Noto Sans JP", "JetBrains Mono", monospace`
+      ctx.textBaseline = 'top'
+    }
+
+    const observer = new ResizeObserver(resize)
+    observer.observe(canvas)
+    resize()
+
+    // Sin movimiento: una sola pasada y se queda quieta.
+    if (reduceMotion) {
+      ctx.fillStyle = 'rgba(242, 241, 236, 0.5)'
+      for (let i = 0; i < columns; i++) {
+        for (let y = 0; y < canvas.height; y += SIZE) {
+          if (Math.random() > 0.12) continue
+          ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]!, i * SIZE, y)
+        }
+      }
+      return () => observer.disconnect()
+    }
+
+    let last = 0
+    const draw = (now: number) => {
+      frame = requestAnimationFrame(draw)
+      if (document.hidden || now - last < FRAME_MS) return
+      last = now
+
+      // El rastro: en lugar de borrar, se tapa con un velo del color del fondo
+      ctx.fillStyle = 'rgba(24, 23, 22, 0.08)'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+      for (let i = 0; i < columns; i++) {
+        const y = drops[i]! * SIZE
+        if (y > 0) {
+          // La cabeza de la columna va más viva que el rastro que deja
+          ctx.fillStyle = 'rgba(242, 241, 236, 0.85)'
+          ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]!, i * SIZE, y)
+        }
+        // Al llegar abajo la columna no reaparece de inmediato: se reinicia con
+        // una probabilidad baja, y así las columnas se desincronizan solas.
+        const offScreen = drops[i]! > canvas.height / SIZE
+        drops[i] = offScreen && Math.random() > 0.975 ? 0 : drops[i]! + 1
+      }
+    }
+    frame = requestAnimationFrame(draw)
+
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [reduceMotion])
+
+  return <canvas ref={canvasRef} className={styles.rain} aria-hidden />
+}

@@ -8,10 +8,29 @@
  */
 
 .page {
+  position: relative;
   min-height: 100dvh;
   background: var(--ink);
   color: var(--paper);
   font-family: var(--font-sans);
+}
+
+/* La lluvia vive detrás de todo y no se puede tocar. Al 10 % es textura, no
+   decoración: se intuye y deja leer el texto que tiene encima. */
+.rain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.page > main,
+.page > footer {
+  position: relative;
+  z-index: 1;
 }
 
 /* ------------------------------------------------------------ navegación */
@@ -68,6 +87,15 @@
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr);
   gap: clamp(20px, 4vw, 56px);
+}
+
+.kana {
+  display: block;
+  margin-top: 6px;
+  color: rgba(242, 241, 236, 0.18);
+  font-family: 'Noto Sans JP', var(--font-mono), sans-serif;
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
 }
 
 .label {
