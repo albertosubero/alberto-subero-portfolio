@@ -10,7 +10,7 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'framer-motion'
 
-import styles from './Home.module.css'
+import styles from './Monitor.module.css'
 
 /** Katakana de media anchura y cifras, como en la película. */
 const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789'
@@ -42,7 +42,14 @@ export function RainBackdrop() {
       ctx.textBaseline = 'top'
     }
 
-    const observer = new ResizeObserver(resize)
+    // El tamaño se recalcula cuando para de cambiar, no mientras cambia.
+    // `resize` reasigna el lienzo y reconstruye las columnas, y al abrirse el
+    // marco del monitor eso ocurría en cada fotograma: costaba la animación.
+    let settle = 0
+    const observer = new ResizeObserver(() => {
+      clearTimeout(settle)
+      settle = setTimeout(resize, 160)
+    })
     observer.observe(canvas)
     resize()
 
@@ -55,7 +62,10 @@ export function RainBackdrop() {
           ctx.fillText(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]!, i * SIZE, y)
         }
       }
-      return () => observer.disconnect()
+      return () => {
+        clearTimeout(settle)
+        observer.disconnect()
+      }
     }
 
     let last = 0
@@ -89,6 +99,7 @@ export function RainBackdrop() {
 
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(settle)
       observer.disconnect()
     }
   }, [reduceMotion])

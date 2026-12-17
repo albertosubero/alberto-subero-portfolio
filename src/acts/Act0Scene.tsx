@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import type { Group, Matrix4, PerspectiveCamera } from 'three'
 import { Act0Choice, type Choice } from './Act0Choice'
 import { RetroComputer } from '../three/RetroComputer'
+import { CASE, fitDistance, zoomDistance } from '../three/crt'
 import { LangSwitch } from '../components/LangSwitch'
 import styles from './Act0Scene.module.css'
 
@@ -23,12 +24,6 @@ type Framing = { position: [number, number, number]; target: [number, number, nu
  * En un móvil la máquina entera deja el texto ilegible, así que la cámara se
  * pega al CRT. En escritorio se ve el conjunto: monitor, teclado y ratón.
  */
-/** Distancia mínima para que algo de w×h quepa en el encuadre. */
-function fitDistance(w: number, h: number, fovDeg: number, aspect: number, margin = 1.32) {
-  const half = Math.tan((fovDeg * Math.PI) / 180 / 2)
-  return Math.max((h * margin) / 2 / half, (w * margin) / 2 / (half * aspect))
-}
-
 function framingFor(width: number, height: number): Framing {
   const aspect = width / height
 
@@ -117,6 +112,7 @@ function CameraRig({
 }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const pointer = useThree((s) => s.pointer)
+  const size = useThree((s) => s.size)
 
   useEffect(() => {
     camera.fov = framing.fov
@@ -131,16 +127,21 @@ function CameraRig({
     const driftX = reduced ? 0 : pointer.x * 0.4 * (1 - t)
     const driftY = reduced ? 0 : pointer.y * 0.2 * (1 - t)
 
+    // El zoom para en el bisel, no dentro del cristal: la cámara se planta de
+    // frente a la carcasa, justo a la distancia en la que sus bordes tocan los
+    // de la ventana. Desde ahí el marco CSS recoge el testigo sin salto.
+    const endZ = zoomDistance(framing.fov, size.width / size.height)
+
     const wantX = (px + driftX) * (1 - t)
-    const wantY = py + driftY + (1.72 - (py + driftY)) * t
-    const wantZ = pz + (1.22 - pz) * t
+    const wantY = py + driftY + (CASE.y - (py + driftY)) * t
+    const wantZ = pz + (endZ - pz) * t
 
     const k = t > 0 ? 1 : 1 - Math.pow(0.0025, delta)
     camera.position.x += (wantX - camera.position.x) * k
     camera.position.y += (wantY - camera.position.y) * k
     camera.position.z += (wantZ - camera.position.z) * k
 
-    camera.lookAt(0, ty + (1.72 - ty) * t, tz * (1 - t))
+    camera.lookAt(0, ty + (CASE.y - ty) * t, tz * (1 - t))
   })
 
   return null
