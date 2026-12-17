@@ -13,7 +13,7 @@ import { Terminal } from '../terminal/Terminal'
 import { Contact } from './Contact'
 import { Experience } from './Experience'
 import { Hero } from './Hero'
-import { RainBackdrop } from './RainBackdrop'
+import { Monitor } from './Monitor'
 import { Decode } from './Decode'
 import { Stack } from './Stack'
 import styles from './Home.module.css'
@@ -39,59 +39,59 @@ export function Home({ onClassic, onRestart }: { onClassic: () => void; onRestar
   const tr = usePick()
 
   return (
-    <div className={styles.page}>
-      <RainBackdrop />
-
-      <nav className={styles.nav}>
-        <a className={styles.brand} href="#top">
-          {tr(T.brand)}
-        </a>
-        <div className={styles.navLinks}>
-          <a href="#experiencia">{tr(T.navExperience)}</a>
-          <a href="#stack">{tr(T.navStack)}</a>
-          <a href="#ia">{tr(T.navAi)}</a>
-          <a href="#contacto">{tr(T.navContact)}</a>
-        </div>
-        <LangSwitch />
-      </nav>
-
-      <main id="top">
-        <Hero />
-        <Experience />
-        <Stack />
-
-        <section className={styles.section} id="ia">
-          <div className={styles.grid}>
-            <p className={styles.label}>
-              <Decode text={tr(T.aiLabel)} />
-              <span className={styles.kana} aria-hidden>
-                {tr(T.aiKana)}
-              </span>
-            </p>
-            <div>
-              <p className={styles.sub} style={{ margin: '0 0 24px' }}>
-                {tr(T.aiIntro)}
-              </p>
-              <Terminal />
-            </div>
+    <Monitor>
+      <div className={styles.page}>
+        <nav className={styles.nav}>
+          <a className={styles.brand} href="#top">
+            {tr(T.brand)}
+          </a>
+          <div className={styles.navLinks}>
+            <a href="#experiencia">{tr(T.navExperience)}</a>
+            <a href="#stack">{tr(T.navStack)}</a>
+            <a href="#ia">{tr(T.navAi)}</a>
+            <a href="#contacto">{tr(T.navContact)}</a>
           </div>
-        </section>
+          <LangSwitch />
+        </nav>
 
-        <Contact />
-      </main>
+        <main id="top">
+          <Hero />
+          <Experience />
+          <Stack />
 
-      <footer className={styles.footer}>
-        <span>© {new Date().getFullYear()} Alberto Subero</span>
-        <span>{tr(T.rights)}</span>
-        <div className={styles.footerRight}>
-          <button type="button" className={styles.ghost} onClick={onRestart}>
-            {tr(T.intro)}
-          </button>
-          <button type="button" className={styles.ghost} onClick={onClassic}>
-            {tr(T.classic)}
-          </button>
-        </div>
-      </footer>
-    </div>
+          <section className={styles.section} id="ia">
+            <div className={styles.grid}>
+              <p className={styles.label}>
+                <Decode text={tr(T.aiLabel)} />
+                <span className={styles.kana} aria-hidden>
+                  {tr(T.aiKana)}
+                </span>
+              </p>
+              <div>
+                <p className={styles.sub} style={{ margin: '0 0 24px' }}>
+                  {tr(T.aiIntro)}
+                </p>
+                <Terminal />
+              </div>
+            </div>
+          </section>
+
+          <Contact />
+        </main>
+
+        <footer className={styles.footer}>
+          <span>© {new Date().getFullYear()} Alberto Subero</span>
+          <span>{tr(T.rights)}</span>
+          <div className={styles.footerRight}>
+            <button type="button" className={styles.ghost} onClick={onRestart}>
+              {tr(T.intro)}
+            </button>
+            <button type="button" className={styles.ghost} onClick={onClassic}>
+              {tr(T.classic)}
+            </button>
+          </div>
+        </footer>
+      </div>
+    </Monitor>
   )
 }

@@ -43,7 +43,9 @@ body {
 
 /* El sitio sobrio: fondo cálido, texto hueso */
 body[data-stage='site'] {
-  background: var(--ink);
+  /* El scroll vive dentro del tubo del monitor, no en la ventana. */
+  overflow: hidden;
+  background: #090807;
   color: var(--paper);
   font-family: var(--font-sans);
 }

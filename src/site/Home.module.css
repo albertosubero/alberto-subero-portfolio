@@ -9,13 +9,7 @@
 
 .page {
   position: relative;
-  min-height: 100dvh;
-  /* Un resplandor verde arriba, heredado del CRT de la intro, que se apaga a
-     negro al bajar. El degradado cubre el documento entero, así que el brillo
-     vive en la portada y el pie acaba en oscuridad. */
-  background:
-    radial-gradient(ellipse 130% 55% at 50% 0%, rgba(0, 143, 17, 0.13), transparent 58%),
-    linear-gradient(180deg, #131211 0%, #0c0b0b 55%, #060606 100%);
+  min-height: 100%;
   color: var(--paper);
   font-family: var(--font-sans);
 }
@@ -23,7 +17,7 @@
 /* La lluvia vive detrás de todo y no se puede tocar. Al 10 % es textura, no
    decoración: se intuye y deja leer el texto que tiene encima. */
 .rain {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 0;
   width: 100%;
@@ -49,7 +43,7 @@
   gap: 20px;
   padding: 14px clamp(20px, 5vw, 56px);
   border-bottom: 1px solid var(--hair);
-  background: rgba(14, 13, 12, 0.78);
+  background: rgba(12, 11, 11, 0.86);
   backdrop-filter: blur(12px);
   font-family: var(--font-mono);
   font-size: 0.7rem;
