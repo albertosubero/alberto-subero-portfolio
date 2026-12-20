@@ -5,10 +5,17 @@
  * los textos guardan la proporción en un móvil y en un monitor grande.
  */
 
+/* El recorrido alto solo aparece cuando la secuencia del zoom está entera:
+   si no, se desliza sobre una cámara que no se puede mover. */
 .scroller {
   position: relative;
-  height: 400vh;
+  height: 100vh;
+  height: 100dvh;
   background: #0b0714;
+}
+
+.scroller[data-ready] {
+  height: 400vh;
 }
 
 /* En columna y a lo ancho: con `justify-items: center` la retícula encogía

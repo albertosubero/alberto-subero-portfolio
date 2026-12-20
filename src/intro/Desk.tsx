@@ -50,6 +50,10 @@ export function Desk({ onDone }: { onDone: () => void }) {
   const [entered, setEntered] = useState(false)
   const [muted, setMuted] = useState(false)
   const [ready, setReady] = useState(0)
+  /** Hasta que no están los 96 fotogramas, deslizar no mueve la cámara. */
+  const [zoomReady, setZoomReady] = useState(false)
+  const zoomRef2 = useRef(false)
+  useEffect(() => { zoomRef2.current = zoomReady }, [zoomReady])
 
   const scrollerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -361,7 +365,7 @@ export function Desk({ onDone }: { onDone: () => void }) {
       }
       figsEl.style.opacity = String(Math.max(0, Math.min(1, (FIG_FADE[1] - f) / (FIG_FADE[1] - FIG_FADE[0]))))
     }
-    const onScroll = () => { target = progress() * (ZOOM_FRAMES - 1) }
+    const onScroll = () => { target = zoomRef2.current ? progress() * (ZOOM_FRAMES - 1) : 0 }
     addEventListener('scroll', onScroll, { passive: true })
     addEventListener('resize', onScroll)
 
@@ -398,20 +402,35 @@ export function Desk({ onDone }: { onDone: () => void }) {
     // ---- descarga aplazada: solo al entrar ----
     const loadFrames = () => {
       let next = 0
-      let loaded = 0
+      let good = 0
       const pull = () => {
         const i = next++
         if (i >= ZOOM_FRAMES) return
         const im = new Image()
         im.src = `${BASE}/zoom/${String(i).padStart(3, '0')}.webp`
         frames[i] = im
-        const done = () => { loaded++; setReady(Math.round((loaded / ZOOM_FRAMES) * 100)); pull() }
-        im.addEventListener('load', done, { once: true })
-        im.addEventListener('error', done, { once: true })
+        const settle = (okFrame: boolean) => {
+          if (okFrame) {
+            good++
+            setReady(Math.round((good / ZOOM_FRAMES) * 100))
+            // El zoom no se activa hasta tenerlos todos: con la secuencia a
+            // medias la imagen se congela mientras las figuras siguen
+            // volando, y parece que la escena se ha roto.
+            if (good === ZOOM_FRAMES) setZoomReady(true)
+          }
+          pull()
+        }
+        im.addEventListener('load', () => settle(true), { once: true })
+        im.addEventListener('error', () => settle(false), { once: true })
       }
       // En fila de LANES para no abrir 96 conexiones de golpe.
       for (let i = 0; i < LANES; i++) pull()
     }
+
+    // Si el vídeo no está, no hay escena que enseñar: mejor pasar al editor
+    // que dejar a la vista un póster con figuras que no hacen nada.
+    const onVideoError = () => { if (!doneRef.current) { doneRef.current = true; onDone() } }
+    vid.addEventListener('error', onVideoError)
 
     const onVisibility = () => {
       if (!vid.src) return
@@ -439,6 +458,7 @@ export function Desk({ onDone }: { onDone: () => void }) {
       removeEventListener('scroll', onScroll)
       removeEventListener('resize', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)
+      vid.removeEventListener('error', onVideoError)
       stage.removeEventListener('pointermove', onMove)
       S.close()
       // El efecto crea nodos a mano, así que tiene que recogerlos: en
@@ -455,7 +475,7 @@ export function Desk({ onDone }: { onDone: () => void }) {
   }, [reduceMotion, onDone])
 
   return (
-    <div className={styles.scroller} ref={scrollerRef}>
+    <div className={styles.scroller} ref={scrollerRef} data-ready={zoomReady || undefined}>
       <div className={styles.sticky}>
         <div className={styles.stage} ref={stageRef} aria-label={tr(T.label)}>
           <video
@@ -475,8 +495,14 @@ export function Desk({ onDone }: { onDone: () => void }) {
           <div className={styles.fx} ref={fxRef} />
           <div className={styles.hot} ref={hotRef} />
           <div className={styles.hint} ref={hintRef}>
-            {tr(T.scroll)}
-            <b>⌄</b>
+            {entered && !zoomReady ? (
+              `${tr(T.loading)} ${ready}%`
+            ) : (
+              <>
+                {tr(T.scroll)}
+                <b>⌄</b>
+              </>
+            )}
           </div>
           <div className={styles.tip} ref={tipRef} />
 
