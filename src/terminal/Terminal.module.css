@@ -222,3 +222,82 @@
     font-size: 0.8rem;
   }
 }
+
+/* ------------------------------------------------------------ dentro del IDE */
+
+/* Alojada en el panel del editor pierde su caja y adopta su paleta: el verde
+   de fósforo chirriaría al lado del resto del tema. */
+.root[data-bare] {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.root[data-theme='ide'] {
+  --t-accent: #4ec9b0;
+  --t-text: #d4d4d4;
+  --t-dim: #858585;
+}
+
+.root[data-theme='ide'] .screen {
+  font-size: 12.5px;
+}
+
+.root[data-theme='ide'] .out,
+.root[data-theme='ide'] .in {
+  color: var(--t-text);
+}
+
+.root[data-theme='ide'] .dim {
+  color: var(--t-dim);
+}
+
+.root[data-theme='ide'] .head,
+.root[data-theme='ide'] .link,
+.root[data-theme='ide'] .input,
+.root[data-theme='ide'] .countdown {
+  color: var(--t-accent);
+}
+
+.root[data-theme='ide'] .link {
+  border-bottom-color: rgba(78, 201, 176, 0.4);
+}
+
+.root[data-theme='ide'] .input {
+  caret-color: var(--t-accent);
+}
+
+.root[data-theme='ide'] .caret,
+.root[data-theme='ide'] .in span {
+  color: #6a9955;
+}
+
+.root[data-theme='ide'] .tags span {
+  border-color: #3a3a3a;
+  color: var(--t-dim);
+}
+
+.root[data-theme='ide'] .chips {
+  border-top-color: #333;
+  background: #252526;
+}
+
+.root[data-theme='ide'] .chips button {
+  border-color: #3a3a3a;
+  border-radius: 3px;
+  color: var(--t-dim);
+}
+
+.root[data-theme='ide'] .chips button:hover {
+  border-color: var(--t-accent);
+  background: rgba(78, 201, 176, 0.1);
+  color: var(--t-accent);
+}
+
+.root[data-theme='ide'] .screen {
+  scrollbar-color: #4a4a4a transparent;
+}

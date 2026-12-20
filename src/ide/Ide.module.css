@@ -1,0 +1,460 @@
+/*
+ * Un IDE sencillo: pestañas, números de línea, panel de terminal y barra de
+ * estado. Nada más. Sin barra lateral, sin árbol de archivos, sin minimapa:
+ * eso es mobiliario que roba pantalla y no cabe en un móvil.
+ *
+ * La paleta es de la familia Dark+ de VS Code, que es la que cualquiera que
+ * programe reconoce sin pensarlo.
+ */
+
+.app {
+  --ed-bg: #1e1e1e;
+  --ed-chrome: #252526;
+  --ed-tab: #2d2d2d;
+  --ed-border: #333333;
+  --ed-text: #d4d4d4;
+  --ed-dim: #858585;
+  --ed-faint: #5a5a5a;
+  --ed-line: #2a2d2e;
+
+  --kw: #569cd6;
+  --str: #ce9178;
+  --num: #b5cea8;
+  --com: #6a9955;
+  --fn: #dcdcaa;
+  --type: #4ec9b0;
+  --prop: #9cdcfe;
+  --punct: #808080;
+  --accent: #4ec9b0;
+
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ed-bg);
+  color: var(--ed-text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* ------------------------------------------------------------ pestañas */
+
+.tabbar {
+  display: flex;
+  flex: none;
+  background: var(--ed-chrome);
+  border-bottom: 1px solid var(--ed-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabbar::-webkit-scrollbar {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 9px 16px;
+  border: 0;
+  border-right: 1px solid var(--ed-border);
+  border-top: 2px solid transparent;
+  background: var(--ed-tab);
+  color: var(--ed-faint);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--ed-dim);
+}
+
+.tab[aria-selected='true'] {
+  border-top-color: var(--accent);
+  background: var(--ed-bg);
+  color: var(--ed-text);
+}
+
+/* El punto de color de cada extensión, como en el explorador del editor. */
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.tabbar .spacer {
+  flex: 1;
+  border-bottom: 1px solid var(--ed-border);
+  margin-bottom: -1px;
+}
+
+/* En estrecho las pestañas se desplazan en horizontal, y el selector de
+   idioma se iba fuera de la pantalla: se queda pegado al borde derecho y las
+   pestañas pasan por debajo. */
+.langs {
+  position: sticky;
+  right: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  background: var(--ed-chrome);
+  box-shadow: -8px 0 8px -6px rgba(0, 0, 0, 0.6);
+}
+
+.langs a {
+  padding: 2px 7px;
+  border-radius: 3px;
+  color: var(--ed-faint);
+  font-size: 11.5px;
+  text-decoration: none;
+}
+
+.langs a[data-active='true'] {
+  background: #37373d;
+  color: var(--ed-text);
+}
+
+/* ------------------------------------------------------------ editor */
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #4a4a4a transparent;
+}
+
+.code {
+  display: table;
+  width: 100%;
+  padding: 10px 0 40px;
+}
+
+.row {
+  display: table-row;
+}
+
+.row:hover .lineNo {
+  display: table-cell;
+  width: 1%;
+  padding: 0 10px 0 12px;
+  color: var(--ed-faint);
+  text-align: right;
+  user-select: none;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.no {
+  display: inline-block;
+  min-width: 2.2ch;
+}
+
+/* El hueco se reserva siempre, tenga flecha o no, para que los números
+   queden alineados como en cualquier editor. */
+.arrow {
+  display: inline-block;
+  width: 1.2ch;
+  margin-left: 6px;
+  text-align: center;
+}
+
+.lineNo {
+  display: table-cell;
+  width: 1%;
+  padding: 0 18px 0 16px;
+  color: var(--ed-faint);
+  text-align: right;
+  user-select: none;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.lineBody {
+  display: table-cell;
+  padding-right: 24px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* El titular de un bloque plegable es un botón, pero no debe parecerlo:
+   lo que lo delata es el cursor y la flecha del margen. */
+.foldHead {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:hover .arrow {
+  color: var(--ed-text);
+}
+
+.folded {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #2a2d2e;
+  color: var(--ed-faint);
+}
+
+/* ------------------------------------------------------------ sintaxis */
+
+.kw { color: var(--kw); }
+.str { color: var(--str); }
+.num { color: var(--num); }
+.com { color: var(--com); }
+.fn { color: var(--fn); }
+.type { color: var(--type); }
+.prop { color: var(--prop); }
+.punct { color: var(--punct); }
+.dim { color: var(--ed-dim); }
+
+.h1 {
+  color: var(--kw);
+  font-size: 1.9em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.h2 {
+  color: var(--kw);
+  font-size: 1.15em;
+  font-weight: 700;
+}
+
+.link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* ------------------------------------------------------------ terminal */
+
+.panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  border-top: 1px solid var(--ed-border);
+  background: var(--ed-bg);
+}
+
+.panelBar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 12px;
+  background: var(--ed-chrome);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.panelTitle {
+  color: var(--ed-text);
+  border-bottom: 1px solid var(--accent);
+  padding-bottom: 3px;
+}
+
+.panelToggle {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--ed-dim);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.panelToggle:hover {
+  background: #37373d;
+  color: var(--ed-text);
+}
+
+.panelBody {
+  height: min(36vh, 320px);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------ estado */
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex: none;
+  padding: 3px 12px;
+  background: var(--ed-chrome);
+  border-top: 1px solid var(--ed-border);
+  color: var(--ed-dim);
+  font-size: 11.5px;
+}
+
+.status .right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-left: auto;
+}
+
+.status button,
+.status a {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.status button:hover,
+.status a:hover {
+  color: var(--ed-text);
+}
+
+.available {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+
+.available i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (max-width: 720px) {
+  .app {
+    font-size: 12.5px;
+  }
+
+  .lineNo {
+    padding: 0 10px 0 8px;
+  }
+
+  .lineBody {
+    padding-right: 12px;
+  }
+
+  .fold {
+    margin-left: -20px;
+  }
+
+  .status .hideSmall,
+  .url {
+    display: none;
+  }
+
+  .panelBody {
+    height: min(42vh, 280px);
+  }
+}
+
+/* ------------------------------------------------------- campos del form */
+
+/* Los campos se editan donde estaría el valor, así que tienen que parecer
+   cadenas: mismo color, misma tipografía, sin caja. */
+.input {
+  min-width: 10ch;
+  max-width: 100%;
+  padding: 0 1px;
+  border: 0;
+  border-bottom: 1px dashed #4a4a4a;
+  background: none;
+  color: var(--str);
+  font: inherit;
+  caret-color: var(--ed-text);
+}
+
+.input:focus {
+  border-bottom-color: var(--accent);
+  outline: none;
+  background: rgba(78, 201, 176, 0.07);
+}
+
+.input::placeholder {
+  color: #5a5a5a;
+}
+
+.area {
+  display: block;
+  width: min(100%, 62ch);
+  margin: 2px 0;
+  padding: 4px 6px;
+  border: 1px dashed #4a4a4a;
+  resize: vertical;
+}
+
+.choice {
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px dashed transparent;
+  background: none;
+  color: #6a6a6a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.choice:hover {
+  color: var(--str);
+}
+
+.choice[data-on] {
+  color: var(--str);
+  border-bottom-color: var(--accent);
+  background: rgba(78, 201, 176, 0.1);
+}
+
+.run {
+  padding: 1px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.run:hover:not(:disabled) {
+  background: rgba(78, 201, 176, 0.14);
+}
+
+.run:disabled {
+  border-color: #4a4a4a;
+  color: var(--ed-faint);
+  cursor: default;
+}
+
+.ok {
+  color: var(--accent);
+}
+
+.bad {
+  color: #f48771;
+}
+
+.botcheck {
+  position: absolute;
+  left: -9999px;
+}

@@ -41,13 +41,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* El sitio sobrio: fondo cálido, texto hueso */
-body[data-stage='site'] {
-  /* El scroll vive dentro del tubo del monitor, no en la ventana. */
+/* El editor ocupa la ventana entera y gestiona su propio scroll. */
+body[data-stage='ide'] {
   overflow: hidden;
-  background: #090807;
-  color: var(--paper);
-  font-family: var(--font-sans);
+  background: #1e1e1e;
+  color: #d4d4d4;
 }
 
 /* La pastilla azul despierta en un mundo claro y cómodo */

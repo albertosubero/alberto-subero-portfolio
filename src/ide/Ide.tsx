@@ -1,0 +1,143 @@
+/**
+ * El editor.
+ *
+ * Cuatro piezas y ninguna más: pestañas arriba, el archivo abierto en medio,
+ * el panel de terminal abajo y la barra de estado. Sin barra lateral, sin
+ * árbol de archivos y sin minimapa, que es lo que roba pantalla y lo que no
+ * cabe en un móvil.
+ *
+ * Con pestañas el scroll deja de ser un problema: cada archivo es su propia
+ * vista y el visitante elige, en lugar de atravesarlo todo.
+ */
+
+import { useEffect, useState, type ComponentType } from 'react'
+
+import { profile } from '../content/profile'
+import { hrefForLang, useLang, usePick } from '../i18n'
+import { Terminal } from '../terminal/Terminal'
+import { Contacto } from './Contacto'
+import { Experiencia } from './Experiencia'
+import { Readme } from './Readme'
+import { Stack } from './Stack'
+import styles from './Ide.module.css'
+
+import type { Lang } from '../i18n'
+
+type File = {
+  id: string
+  name: string
+  /** Color del punto de la extensión, como en el explorador del editor. */
+  color: string
+  lang: string
+  render: ComponentType
+}
+
+const FILES: File[] = [
+  { id: 'readme', name: 'README.md', color: '#519aba', lang: 'Markdown', render: Readme },
+  { id: 'experiencia', name: 'experiencia.md', color: '#519aba', lang: 'Markdown', render: Experiencia },
+  { id: 'stack', name: 'stack.ts', color: '#3178c6', lang: 'TypeScript', render: Stack },
+  { id: 'contacto', name: 'contacto.tsx', color: '#61dafb', lang: 'TypeScript JSX', render: Contacto },
+]
+
+const T = {
+  terminal: { es: 'Terminal', en: 'Terminal' },
+  hide: { es: 'Ocultar', en: 'Hide' },
+  show: { es: 'Mostrar', en: 'Show' },
+  available: { es: 'Disponible', en: 'Available' },
+  busy: { es: 'Ocupado', en: 'Busy' },
+  classic: { es: 'CV clásico', en: 'Classic CV' },
+  branch: { es: 'main', en: 'main' },
+  langLabel: { es: 'Idioma', en: 'Language' },
+}
+
+function fileFromHash(): string {
+  const id = location.hash.replace('#', '')
+  return FILES.some((file) => file.id === id) ? id : FILES[0]!.id
+}
+
+export function Ide({ onClassic }: { onClassic: () => void }) {
+  const tr = usePick()
+  const lang = useLang()
+  const [active, setActive] = useState(fileFromHash)
+  // En una pantalla estrecha la terminal se come el editor, así que empieza
+  // plegada; en escritorio es justo lo que hay que enseñar.
+  const [panel, setPanel] = useState(() => window.innerWidth >= 860)
+
+  useEffect(() => {
+    if (location.hash !== `#${active}`) history.replaceState(null, '', `#${active}`)
+  }, [active])
+
+  useEffect(() => {
+    const onHash = () => setActive(fileFromHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const file = FILES.find((item) => item.id === active) ?? FILES[0]!
+  const Body = file.render
+
+  return (
+    <div className={styles.app}>
+      <div className={styles.tabbar} role="tablist">
+        {FILES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            className={styles.tab}
+            aria-selected={item.id === active}
+            onClick={() => setActive(item.id)}
+          >
+            <span className={styles.dot} style={{ color: item.color }} aria-hidden />
+            {item.name}
+          </button>
+        ))}
+        <span className={styles.spacer} />
+        <div className={styles.langs} role="group" aria-label={tr(T.langLabel)}>
+          {(['es', 'en'] as Lang[]).map((option) => (
+            <a key={option} href={hrefForLang(option)} hrefLang={option} data-active={option === lang}>
+              {option.toUpperCase()}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <main className={styles.editor} key={file.id}>
+        <Body />
+      </main>
+
+      <section className={styles.panel}>
+        <div className={styles.panelBar}>
+          <span className={styles.panelTitle}>{tr(T.terminal)}</span>
+          <button
+            type="button"
+            className={styles.panelToggle}
+            onClick={() => setPanel((open) => !open)}
+            aria-expanded={panel}
+          >
+            {panel ? `${tr(T.hide)} ⌄` : `${tr(T.show)} ⌃`}
+          </button>
+        </div>
+        {panel && (
+          <div className={styles.panelBody}>
+            <Terminal bare theme="ide" />
+          </div>
+        )}
+      </section>
+
+      <footer className={styles.status}>
+        <span>⎇ {tr(T.branch)}</span>
+        <span className={styles.hideSmall}>{file.lang}</span>
+        <span className={styles.right}>
+          <button type="button" onClick={onClassic}>
+            {tr(T.classic)}
+          </button>
+          <span className={profile.available ? styles.available : undefined}>
+            {profile.available && <i aria-hidden />}
+            {tr(profile.available ? T.available : T.busy)}
+          </span>
+        </span>
+      </footer>
+    </div>
+  )
+}

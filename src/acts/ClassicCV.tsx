@@ -6,8 +6,9 @@ import { T } from '../i18n/strings'
 import { LangSwitch } from '../components/LangSwitch'
 import styles from './ClassicCV.module.css'
 
-/** La pastilla azul: el CV de siempre, rápido, accesible y sin efectos. */
-export function ClassicCV({ onMatrix }: { onMatrix: () => void }) {
+/** El CV de siempre: rápido, accesible, imprimible y sin efectos. La salida
+ *  para quien no venga del mundo del desarrollo. */
+export function ClassicCV({ onEditor }: { onEditor: () => void }) {
   const tr = usePick()
 
   useEffect(() => {
@@ -104,8 +105,8 @@ export function ClassicCV({ onMatrix }: { onMatrix: () => void }) {
       </section>
 
       <footer className={styles.footer}>
-        <button type="button" onClick={onMatrix}>
-          {tr(T.cv.backToMatrix)}
+        <button type="button" onClick={onEditor}>
+          {tr(T.cv.backToEditor)}
         </button>
       </footer>
     </motion.main>

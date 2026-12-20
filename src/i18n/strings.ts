@@ -38,9 +38,9 @@ export const T = {
     education: { es: 'Formación', en: 'Education' },
     downloadCv: { es: 'Descargar CV', en: 'Download CV' },
     also: { es: 'También: ', en: 'Also: ' },
-    backToMatrix: {
-      es: '¿Has cambiado de opinión? Toma la pastilla roja',
-      en: 'Changed your mind? Take the red pill',
+    backToEditor: {
+      es: 'Volver al editor',
+      en: 'Back to the editor',
     },
   },
 

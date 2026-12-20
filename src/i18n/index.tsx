@@ -11,7 +11,7 @@ export function langFromPath(pathname = location.pathname): Lang {
   return pathname.replace(/\/+$/, '').endsWith('/en') || pathname === '/en' ? 'en' : 'es'
 }
 
-/** La misma vista en el otro idioma, conservando el hash (#cv, #lab, #matrix). */
+/** La misma vista en el otro idioma, conservando el hash (#readme, #cv…). */
 export function hrefForLang(lang: Lang, hash = location.hash) {
   return (lang === 'en' ? '/en/' : '/') + hash
 }

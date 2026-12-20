@@ -45,7 +45,14 @@ const T = {
   mode: { es: 'LOCAL', en: 'LOCAL' },
 }
 
-export function Terminal() {
+type Props = {
+  /** Sin barra de título ni caja propia: la pone quien la aloja. */
+  bare?: boolean
+  /** 'ide' la repinta con los colores del editor. */
+  theme?: 'crt' | 'ide'
+}
+
+export function Terminal({ bare, theme = 'crt' }: Props = {}) {
   const tr = usePick()
   const lang = useLang()
   const reduceMotion = useReducedMotion()
@@ -178,16 +185,20 @@ export function Terminal() {
   return (
     <section
       className={styles.root}
+      data-theme={theme}
+      data-bare={bare || undefined}
       aria-label={tr(T.label)}
       onClick={() => inputRef.current?.focus()}
     >
-      <header className={styles.bar}>
-        <span className={styles.dots} aria-hidden>
-          <i /><i /><i />
-        </span>
-        <span className={styles.title}>guest@albertosubero.dev</span>
-        <span className={styles.mode}>{tr(T.mode)}</span>
-      </header>
+      {!bare && (
+        <header className={styles.bar}>
+          <span className={styles.dots} aria-hidden>
+            <i /><i /><i />
+          </span>
+          <span className={styles.title}>guest@albertosubero.dev</span>
+          <span className={styles.mode}>{tr(T.mode)}</span>
+        </header>
+      )}
 
       <div className={styles.screen} ref={scrollRef}>
         <output className={styles.log} aria-live="polite">

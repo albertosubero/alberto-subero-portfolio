@@ -1,7 +1,14 @@
-// Fuente única del contenido del CV. Tanto la experiencia Matrix como el CV clásico leen de aquí.
+// Fuente única del contenido del CV. Lo leen el editor, la terminal y el CV clásico.
 
-import type { Portrait } from '../lib/portrait'
 import type { Phrase } from '../i18n'
+
+/** Foto y encuadre. `crop` recorta; `focus` marca el óvalo de cara y hombros. */
+type Box = { x: number; y: number; w: number; h: number }
+export type Portrait = {
+  src: string
+  crop: Box
+  focus: { x: number; y: number; rx: number; ry: number }
+}
 
 export type Project = {
   name: string

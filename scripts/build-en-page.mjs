@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const source = readFileSync(resolve(root, 'index.html'), 'utf8')
 
-const TITLE = 'Alberto Subero — Senior Frontend Developer · Angular &amp; three.js'
+const TITLE = 'Alberto Subero — Senior Frontend Developer · Angular &amp; TypeScript'
 const DESCRIPTION =
   'Alberto Subero, Senior Frontend Developer with 10+ years in Angular, TypeScript and RxJS. Scalable architectures, technical leadership and legacy modernisation for B2B and B2C companies.'
 const IMAGE_ALT = 'Alberto Subero, Senior Frontend Developer specialised in Angular'
@@ -34,7 +34,7 @@ out = swap(
 out = swap(
   out,
   /<meta\s+name="keywords"\s+content="[^"]*"\s*\/>/s,
-  '<meta name="keywords" content="Alberto Subero, Senior Frontend Developer, Angular developer, Angular Signals, TypeScript, RxJS, NgRx, NestJS, Ionic, React, Vue, three.js, WebGL, remote frontend developer, frontend lead, portfolio, CV" />',
+  '<meta name="keywords" content="Alberto Subero, Senior Frontend Developer, Angular developer, Angular Signals, TypeScript, RxJS, NgRx, NestJS, Ionic, React, Vue, remote frontend developer, frontend lead, portfolio, CV" />',
   'las keywords',
 )
 
