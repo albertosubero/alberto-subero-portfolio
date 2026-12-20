@@ -427,11 +427,6 @@ export function Desk({ onDone }: { onDone: () => void }) {
       for (let i = 0; i < LANES; i++) pull()
     }
 
-    // Si el vídeo no está, no hay escena que enseñar: mejor pasar al editor
-    // que dejar a la vista un póster con figuras que no hacen nada.
-    const onVideoError = () => { if (!doneRef.current) { doneRef.current = true; onDone() } }
-    vid.addEventListener('error', onVideoError)
-
     const onVisibility = () => {
       if (!vid.src) return
       if (document.hidden) vid.pause()
@@ -458,7 +453,6 @@ export function Desk({ onDone }: { onDone: () => void }) {
       removeEventListener('scroll', onScroll)
       removeEventListener('resize', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)
-      vid.removeEventListener('error', onVideoError)
       stage.removeEventListener('pointermove', onMove)
       S.close()
       // El efecto crea nodos a mano, así que tiene que recogerlos: en
@@ -523,7 +517,6 @@ export function Desk({ onDone }: { onDone: () => void }) {
         </div>
 
         <div className={styles.bar}>
-          {entered && ready < 100 && <span className={styles.loading}>{tr(T.loading)} {ready}%</span>}
           {entered && (
             <button type="button" className={styles.ghost} onClick={() => setMuted((m) => !m)} aria-pressed={muted}>
               {tr(T.sound)}: {muted ? 'no' : 'sí'}
