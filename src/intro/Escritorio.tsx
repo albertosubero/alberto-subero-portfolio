@@ -32,64 +32,147 @@ function loadComponent() {
 
 /** A partir de aquí se da el recorrido por terminado. */
 const END = 0.995
-/** El zoom va suavizado y alcanza el último fotograma algo después del scroll. */
-const SETTLE_MS = 420
-/** Lo que dura el acercamiento final hasta el editor. */
-const HANDOFF_MS = 820
+/**
+ * Espera a que el zoom se pare de verdad.
+ *
+ * El componente suaviza la cámara, así que al llegar al final del scroll
+ * todavía le queda camino: con un tiempo fijo, un scroll rápido disparaba la
+ * despedida con el monitor aún lejos. En lugar de adivinar, se mira el propio
+ * lienzo reducido a 16 × 9 y se espera a que dos muestras seguidas salgan
+ * iguales. Con tope, por si acaso.
+ */
+function whenStill(zoom: HTMLCanvasElement, go: () => void) {
+  const probe = document.createElement('canvas')
+  probe.width = 16
+  probe.height = 9
+  const pctx = probe.getContext('2d', { willReadFrequently: true })
+  if (!pctx) return go()
+
+  let previous = ''
+  let tries = 0
+  let timer = 0
+  const check = () => {
+    let sample = ''
+    try {
+      pctx.drawImage(zoom, 0, 0, 16, 9)
+      sample = pctx.getImageData(0, 0, 16, 9).data.join(',')
+    } catch {
+      return go()
+    }
+    if ((sample === previous && previous !== '') || ++tries > 22) return go()
+    previous = sample
+    timer = window.setTimeout(check, 70)
+  }
+  timer = window.setTimeout(check, 70)
+  return () => clearTimeout(timer)
+}
+/** Lo que dura el empujón final hasta el editor. */
+const HANDOFF_MS = 520
+
+const BRIDGE = '/puente-editor.webp'
 
 /**
- * Despide la escena sin corte: copia el último fotograma del zoom a una capa
- * propia, encima de todo, y la sigue acercando mientras el editor aparece
- * debajo. Se cuelga del body, fuera de React, para sobrevivir al cambio de
- * pantalla, y se borra sola al terminar.
+ * Dónde cae la pantalla del monitor dentro del último fotograma del zoom,
+ * en fracción de sus 1280 × 720. El fotograma no termina en un editor a
+ * pantalla completa: termina en el monitor entero, con su peana. Por eso el
+ * salto directo al editor chirriaba.
  */
-function handOff(scene: Element) {
+const SCREEN = { x: 0.2227, y: 0.1944, w: 0.5563, h: 0.5514 }
+
+/**
+ * Despide la escena sin corte.
+ *
+ * Tres capas que se mueven juntas: el último fotograma del zoom, una captura
+ * nítida de editor colocada justo encima de la pantalla del monitor, y el
+ * editor de verdad, que ya está montado debajo. La cámara sigue empujando
+ * hacia el centro de esa pantalla hasta que la pantalla es la ventana; por el
+ * camino la foto se desvanece y queda el editor.
+ *
+ * Todo cuelga del body, fuera de React, para sobrevivir al cambio de
+ * pantalla, y se borra solo al terminar.
+ */
+function handOff(scene: Element, started: () => void) {
   const stage = scene.shadowRoot?.querySelector('#stage')
   const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
-  if (!stage || !zoom) return
+  if (!stage || !zoom) return started()
 
   const rect = stage.getBoundingClientRect()
-  if (rect.width < 1 || rect.height < 1) return
+  if (rect.width < 1 || rect.height < 1) return started()
 
-  const layer = document.createElement('canvas')
-  layer.width = zoom.width
-  layer.height = zoom.height
-  const ctx = layer.getContext('2d')
-  if (!ctx) return
+  const photo = document.createElement('canvas')
+  photo.width = zoom.width
+  photo.height = zoom.height
+  const ctx = photo.getContext('2d')
+  if (!ctx) return started()
   try {
     ctx.drawImage(zoom, 0, 0)
   } catch {
-    return
+    return started()
   }
 
-  Object.assign(layer.style, {
+  const box = document.createElement('div')
+  const pct = (v: number) => `${v * 100}%`
+  // El punto fijo del acercamiento es el centro de la pantalla del monitor.
+  const originX = SCREEN.x + SCREEN.w / 2
+  const originY = SCREEN.y + SCREEN.h / 2
+  Object.assign(box.style, {
     position: 'fixed',
     left: `${rect.left}px`,
     top: `${rect.top}px`,
     width: `${rect.width}px`,
     height: `${rect.height}px`,
+    transformOrigin: `${pct(originX)} ${pct(originY)}`,
     zIndex: '9999',
     pointerEvents: 'none',
     willChange: 'transform, opacity',
   })
-  document.body.append(layer)
 
-  // Sigue el mismo viaje: hacia el centro de la ventana y más cerca, hasta
-  // pasarse de largo, que es cuando el editor ya está entero debajo.
-  const grow = Math.max(innerWidth / rect.width, innerHeight / rect.height) * 1.12
-  const dx = innerWidth / 2 - (rect.left + rect.width / 2)
-  const dy = innerHeight / 2 - (rect.top + rect.height / 2)
+  Object.assign(photo.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' })
 
-  const anim = layer.animate(
+  const bridge = document.createElement('img')
+  bridge.src = BRIDGE
+  bridge.alt = ''
+  Object.assign(bridge.style, {
+    position: 'absolute',
+    left: pct(SCREEN.x),
+    top: pct(SCREEN.y),
+    width: pct(SCREEN.w),
+    height: pct(SCREEN.h),
+    opacity: '0',
+  })
+
+  box.append(photo, bridge)
+  document.body.append(box)
+
+  // Cuánto hay que acercarse para que la pantalla del monitor llene la ventana
+  const grow = Math.max(innerWidth / (rect.width * SCREEN.w), innerHeight / (rect.height * SCREEN.h))
+  const dx = innerWidth / 2 - (rect.left + rect.width * originX)
+  const dy = innerHeight / 2 - (rect.top + rect.height * originY)
+
+  const push = box.animate(
     [
-      { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
-      { opacity: 1, offset: 0.45 },
-      { transform: `translate(${dx}px, ${dy}px) scale(${grow})`, opacity: 0 },
+      { transform: 'translate(0px, 0px) scale(1)' },
+      { transform: `translate(${dx}px, ${dy}px) scale(${grow})` },
     ],
-    { duration: HANDOFF_MS, easing: 'cubic-bezier(.45,0,.75,1)', fill: 'forwards' },
+    { duration: HANDOFF_MS, easing: 'cubic-bezier(.25,0,.5,1)', fill: 'forwards' },
   )
-  anim.onfinish = () => layer.remove()
-  anim.oncancel = () => layer.remove()
+  // El editor se monta cuando el empujón ya está en marcha. Montarlo antes
+  // robaba el primer fotograma: la capa se quedaba quieta medio segundo y eso
+  // es justo lo que se sentía lento.
+  void push.ready.then(started).catch(started)
+  // La pantalla se vuelve nítida enseguida: es el puente entre la foto y el editor.
+  bridge.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'forwards' })
+  // El monitor y la mesa se van quedando fuera de cuadro; se apagan por el camino.
+  photo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 160, easing: 'ease-in', fill: 'forwards' })
+
+  const out = box.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 180,
+    delay: HANDOFF_MS - 170,
+    easing: 'ease-in',
+    fill: 'forwards',
+  })
+  out.onfinish = () => box.remove()
+  out.oncancel = () => box.remove()
 }
 
 export function Escritorio({ onDone }: { onDone: () => void }) {
@@ -100,6 +183,10 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
     if (!host) return
 
     loadComponent()
+    // Se descodifica ahora, no en mitad de la transición.
+    const prefetch = new Image()
+    prefetch.src = BRIDGE
+    void prefetch.decode().catch(() => {})
 
     const scene = document.createElement('escritorio-interactivo')
     host.append(scene)
@@ -116,10 +203,10 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       if (range <= 0) return
       if (-rect.top / range < END) return
       done = true
-      timer = window.setTimeout(() => {
-        handOff(scene)
-        onDone()
-      }, SETTLE_MS)
+      const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
+      const launch = () => handOff(scene, onDone)
+      if (zoom) whenStill(zoom, launch)
+      else timer = window.setTimeout(launch, 300)
     }
     raf = requestAnimationFrame(tick)
 
