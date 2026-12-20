@@ -50,10 +50,8 @@ export function Desk({ onDone }: { onDone: () => void }) {
   const [entered, setEntered] = useState(false)
   const [muted, setMuted] = useState(false)
   const [ready, setReady] = useState(0)
-  /** Hasta que no están los 96 fotogramas, deslizar no mueve la cámara. */
+  /** Mientras llegan los fotogramas no hay recorrido que deslizar. */
   const [zoomReady, setZoomReady] = useState(false)
-  const zoomRef2 = useRef(false)
-  useEffect(() => { zoomRef2.current = zoomReady }, [zoomReady])
 
   const scrollerRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -338,10 +336,20 @@ export function Desk({ onDone }: { onDone: () => void }) {
     const ok = (im?: HTMLImageElement) => !!im && im.complete && !!im.naturalWidth
     let target = 0
     let shown = 0
+    // Hasta dónde puede llegar la cámara: el último fotograma que haya
+    // llegado. Con la secuencia entera son los 95 de siempre; con menos, el
+    // zoom se queda más corto pero no se congela a medio camino.
+    let lastFrame = 0
     let drawn = -1
     let zoomActive = false
-    const progress = () =>
-      Math.min(1, Math.max(0, -scroller.getBoundingClientRect().top / (scroller.offsetHeight - innerHeight)))
+    // Mientras no hay fotogramas el recorrido mide una pantalla, así que el
+    // margen de scroll es cero. Sin este guardia la división da NaN, el NaN
+    // entra en el suavizado y la cámara se queda muerta para siempre.
+    const progress = () => {
+      const range = scroller.offsetHeight - innerHeight
+      if (range <= 0) return 0
+      return Math.min(1, Math.max(0, -scroller.getBoundingClientRect().top / range))
+    }
     const draw = (i: number) => {
       if (!ok(frames[i])) {
         for (let d = 1; d < ZOOM_FRAMES; d++) {
@@ -365,7 +373,7 @@ export function Desk({ onDone }: { onDone: () => void }) {
       }
       figsEl.style.opacity = String(Math.max(0, Math.min(1, (FIG_FADE[1] - f) / (FIG_FADE[1] - FIG_FADE[0]))))
     }
-    const onScroll = () => { target = zoomRef2.current ? progress() * (ZOOM_FRAMES - 1) : 0 }
+    const onScroll = () => { target = progress() * lastFrame }
     addEventListener('scroll', onScroll, { passive: true })
     addEventListener('resize', onScroll)
 
@@ -403,6 +411,7 @@ export function Desk({ onDone }: { onDone: () => void }) {
     const loadFrames = () => {
       let next = 0
       let good = 0
+      let settled = 0
       const pull = () => {
         const i = next++
         if (i >= ZOOM_FRAMES) return
@@ -410,14 +419,15 @@ export function Desk({ onDone }: { onDone: () => void }) {
         im.src = `${BASE}/zoom/${String(i).padStart(3, '0')}.webp`
         frames[i] = im
         const settle = (okFrame: boolean) => {
+          settled++
           if (okFrame) {
             good++
-            setReady(Math.round((good / ZOOM_FRAMES) * 100))
-            // El zoom no se activa hasta tenerlos todos: con la secuencia a
-            // medias la imagen se congela mientras las figuras siguen
-            // volando, y parece que la escena se ha roto.
-            if (good === ZOOM_FRAMES) setZoomReady(true)
+            if (i > lastFrame) lastFrame = i
           }
+          setReady(Math.round((settled / ZOOM_FRAMES) * 100))
+          // Cuando se sabe qué hay, se decide: con cuatro fotogramas ya hay
+          // recorrido; con menos, no se ofrece deslizar.
+          if (settled === ZOOM_FRAMES) setZoomReady(good > 4)
           pull()
         }
         im.addEventListener('load', () => settle(true), { once: true })
