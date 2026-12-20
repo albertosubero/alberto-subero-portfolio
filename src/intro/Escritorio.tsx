@@ -21,6 +21,27 @@ const SRC = '/escritorio/escritorio-interactivo.js'
  * copia tal cual sin pasar por el empaquetador. Es la forma que documenta su
  * propio README para HTML plano.
  */
+/**
+ * Una sola escena para toda la sesión.
+ *
+ * El componente no trae `disconnectedCallback`: al quitarlo del DOM su vídeo
+ * se queda sonando y su bucle sigue vivo, así que crear uno nuevo en cada
+ * visita iba apilando audios. Su `connectedCallback` empieza con
+ * `if (this.shadowRoot) return`, de modo que volver a engancharlo no lo
+ * reinicializa: se reutiliza el mismo y se guarda la referencia al soltarlo.
+ */
+let instance: HTMLElement | null = null
+
+function scenery(): HTMLElement {
+  instance ??= document.createElement('escritorio-interactivo')
+  return instance
+}
+
+/** El vídeo de fondo, que es el que hay que callar al salir. */
+function video(scene: Element): HTMLVideoElement | null {
+  return scene.shadowRoot?.querySelector('video') ?? null
+}
+
 function loadComponent() {
   if (customElements.get('escritorio-interactivo')) return
   if (document.querySelector(`script[src="${SRC}"]`)) return
@@ -188,8 +209,16 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
     prefetch.src = BRIDGE
     void prefetch.decode().catch(() => {})
 
-    const scene = document.createElement('escritorio-interactivo')
+    const scene = scenery()
     host.append(scene)
+
+    // Al volver, el vídeo estaba pausado y mudo: se recupera como estaba, y
+    // solo si ya se había pasado la puerta de entrada.
+    const back = video(scene)
+    if (back && !scene.shadowRoot?.querySelector('#gate')) {
+      back.muted = scene.dataset.muted === '1'
+      void back.play().catch(() => {})
+    }
 
     let raf = 0
     let timer = 0
@@ -213,6 +242,14 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
     return () => {
       cancelAnimationFrame(raf)
       clearTimeout(timer)
+      // Se calla y se suelta, pero no se destruye: la instancia se guarda
+      // para la próxima visita.
+      const out = video(scene)
+      if (out) {
+        scene.dataset.muted = out.muted ? '1' : '0'
+        out.muted = true
+        out.pause()
+      }
       scene.remove()
     }
   }, [onDone])
