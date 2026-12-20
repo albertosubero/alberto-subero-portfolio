@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ejemplo: escritorio interactivo dentro de una página</title>
+<style>
+  body { margin: 0; background: #0b0714; color: #f3ecff; font: 17px/1.6 system-ui, sans-serif; }
+  section { max-width: 760px; margin: 0 auto; padding: 18vh 20px; }
+  h1 { font-size: 44px; line-height: 1.05; margin: 0 0 16px; }
+</style>
+<!-- 1) Carga el componente (una sola vez en la página) -->
+<script type="module" src="./escritorio-interactivo.js"></script>
+</head>
+<body>
+  <section>
+    <h1>Mi portafolio</h1>
+    <p>Contenido de tu página antes de la escena. Baja para ver el escritorio.</p>
+  </section>
+
+  <!-- 2) Pon la escena donde quieras -->
+  <escritorio-interactivo heading="Alberto programando"></escritorio-interactivo>
+
+  <section>
+    <h1>Lo que sigue</h1>
+    <p>Contenido después del zoom al monitor: proyectos, contacto, etc.</p>
+  </section>
+</body>
+</html>

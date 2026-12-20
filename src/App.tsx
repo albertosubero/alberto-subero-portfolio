@@ -1,17 +1,36 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
 import { ClassicCV } from './acts/ClassicCV'
 import { Ide } from './ide/Ide'
 
-type Stage = 'ide' | 'classic'
+// La escena pesa mucho más que la web: su propio trozo, y solo cuando toca.
+const Escritorio = lazy(() => import('./intro/Escritorio').then((m) => ({ default: m.Escritorio })))
+
+type Stage = 'intro' | 'ide' | 'classic'
+
+/** Se recuerda que ya la vio, para no repetírsela en cada visita. */
+const SEEN = 'escritorio-visto'
+
+function seenIntro() {
+  try {
+    return localStorage.getItem(SEEN) === '1'
+  } catch {
+    // Navegación privada o almacenamiento bloqueado: mejor pasar de largo.
+    return true
+  }
+}
 
 /**
  * #cv abre el CV clásico, la salida rápida para quien no venga del mundo del
- * desarrollo. Cualquier otra dirección entra al editor, y allí el hash dice
- * qué archivo hay abierto.
+ * desarrollo; #escritorio vuelve a la escena. Con cualquier otro hash se entra
+ * al editor, y allí el hash dice qué archivo hay abierto. Sin hash, la escena
+ * sale en la primera visita y después se entra directo al editor.
  */
 function stageFromHash(): Stage {
-  return location.hash === '#cv' ? 'classic' : 'ide'
+  if (location.hash === '#cv') return 'classic'
+  if (location.hash === '#escritorio') return 'intro'
+  if (location.hash.length > 1) return 'ide'
+  return seenIntro() ? 'ide' : 'intro'
 }
 
 export default function App() {
@@ -27,6 +46,22 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  /** Al final del zoom se entra en el monitor: ahí empieza el editor. */
+  const enterEditor = useCallback(() => {
+    try {
+      localStorage.setItem(SEEN, '1')
+    } catch { /* sin almacenamiento la escena volverá a salir: tampoco pasa nada */ }
+    scrollTo(0, 0)
+    if (location.hash === '#escritorio') history.replaceState(null, '', location.pathname)
+    setStage('ide')
+  }, [])
+
   if (stage === 'classic') return <ClassicCV onEditor={() => (location.hash = '#readme')} />
+  if (stage === 'intro')
+    return (
+      <Suspense fallback={null}>
+        <Escritorio onDone={enterEditor} />
+      </Suspense>
+    )
   return <Ide onClassic={() => (location.hash = '#cv')} />
 }
