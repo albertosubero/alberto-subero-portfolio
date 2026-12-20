@@ -46,6 +46,7 @@ const T = {
   available: { es: 'Disponible', en: 'Available' },
   busy: { es: 'Ocupado', en: 'Busy' },
   classic: { es: 'CV clásico', en: 'Classic CV' },
+  deskTab: { es: 'Abrir la escena del escritorio', en: 'Open the desk scene' },
   branch: { es: 'main', en: 'main' },
   langLabel: { es: 'Idioma', en: 'Language' },
 }
@@ -78,20 +79,35 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
 
   return (
     <div className={styles.app}>
-      <div className={styles.tabbar} role="tablist">
-        {FILES.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            className={styles.tab}
-            aria-selected={item.id === active}
-            onClick={() => setActive(item.id)}
-          >
-            <span className={styles.dot} style={{ color: item.color }} aria-hidden />
-            {item.name}
-          </button>
-        ))}
+      <div className={styles.tabbar}>
+        <div className={styles.tabs} role="tablist">
+          {FILES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              className={styles.tab}
+              aria-selected={item.id === active}
+              onClick={() => setActive(item.id)}
+            >
+              <span className={styles.dot} style={{ color: item.color }} aria-hidden />
+              {item.name}
+            </button>
+          ))}
+        </div>
+
+        {/* No es un archivo del editor: abre la escena de entrada. Va aquí
+            porque la fila de pestañas es lo primero que se mira. */}
+        <button
+          type="button"
+          className={styles.tab}
+          title={tr(T.deskTab)}
+          onClick={() => { location.hash = '#escritorio' }}
+        >
+          <span className={styles.dot} style={{ color: '#b26bff' }} aria-hidden />
+          escritorio.mp4
+        </button>
+
         <span className={styles.spacer} />
         <div className={styles.langs} role="group" aria-label={tr(T.langLabel)}>
           {(['es', 'en'] as Lang[]).map((option) => (

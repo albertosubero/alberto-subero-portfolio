@@ -73,6 +73,11 @@
   display: none;
 }
 
+/* La lista vive solo para la accesibilidad; la fila la sigue armando .tabbar. */
+.tabs {
+  display: contents;
+}
+
 .tab {
   display: flex;
   align-items: center;
