@@ -46,7 +46,6 @@ const T = {
   available: { es: 'Disponible', en: 'Available' },
   busy: { es: 'Ocupado', en: 'Busy' },
   classic: { es: 'CV clásico', en: 'Classic CV' },
-  desk: { es: 'Ver la escena', en: 'See the scene' },
   branch: { es: 'main', en: 'main' },
   langLabel: { es: 'Idioma', en: 'Language' },
 }
@@ -130,9 +129,6 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
         <span>⎇ {tr(T.branch)}</span>
         <span className={styles.hideSmall}>{file.lang}</span>
         <span className={styles.right}>
-          <a className={styles.hideSmall} href="#escritorio">
-            {tr(T.desk)}
-          </a>
           <button type="button" onClick={onClassic}>
             {tr(T.classic)}
           </button>
