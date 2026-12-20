@@ -51,8 +51,16 @@ function loadComponent() {
   document.head.append(script)
 }
 
-/** A partir de aquí se da el recorrido por terminado. */
-const END = 0.995
+/**
+ * En qué punto del recorrido se da por terminado el zoom.
+ *
+ * No es al final: el vídeo deja de moverse mucho antes. Comparando sus 96
+ * fotogramas uno a uno, el cambio sube hasta 8,3 en el 40 y cae a 0,3 del 85
+ * en adelante, que ya es solo grano. La cámara se para sobre el 72, y el 76
+ * es casi idéntico al último (diferencia media de 1,5 sobre 255). Esperar al
+ * final obligaba a seguir deslizando sin que se moviera nada.
+ */
+const END = 0.8
 /**
  * Espera a que el zoom se pare de verdad.
  *
