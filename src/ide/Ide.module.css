@@ -36,6 +36,26 @@
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.65;
+  animation: enter 0.62s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* El editor entra acercándose, para encadenar con el último empujón del zoom
+   de la escena: el fotograma se va de largo y el editor llega desde el fondo. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------------------ pestañas */

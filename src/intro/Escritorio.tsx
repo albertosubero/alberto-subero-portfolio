@@ -34,6 +34,63 @@ function loadComponent() {
 const END = 0.995
 /** El zoom va suavizado y alcanza el último fotograma algo después del scroll. */
 const SETTLE_MS = 420
+/** Lo que dura el acercamiento final hasta el editor. */
+const HANDOFF_MS = 820
+
+/**
+ * Despide la escena sin corte: copia el último fotograma del zoom a una capa
+ * propia, encima de todo, y la sigue acercando mientras el editor aparece
+ * debajo. Se cuelga del body, fuera de React, para sobrevivir al cambio de
+ * pantalla, y se borra sola al terminar.
+ */
+function handOff(scene: Element) {
+  const stage = scene.shadowRoot?.querySelector('#stage')
+  const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
+  if (!stage || !zoom) return
+
+  const rect = stage.getBoundingClientRect()
+  if (rect.width < 1 || rect.height < 1) return
+
+  const layer = document.createElement('canvas')
+  layer.width = zoom.width
+  layer.height = zoom.height
+  const ctx = layer.getContext('2d')
+  if (!ctx) return
+  try {
+    ctx.drawImage(zoom, 0, 0)
+  } catch {
+    return
+  }
+
+  Object.assign(layer.style, {
+    position: 'fixed',
+    left: `${rect.left}px`,
+    top: `${rect.top}px`,
+    width: `${rect.width}px`,
+    height: `${rect.height}px`,
+    zIndex: '9999',
+    pointerEvents: 'none',
+    willChange: 'transform, opacity',
+  })
+  document.body.append(layer)
+
+  // Sigue el mismo viaje: hacia el centro de la ventana y más cerca, hasta
+  // pasarse de largo, que es cuando el editor ya está entero debajo.
+  const grow = Math.max(innerWidth / rect.width, innerHeight / rect.height) * 1.12
+  const dx = innerWidth / 2 - (rect.left + rect.width / 2)
+  const dy = innerHeight / 2 - (rect.top + rect.height / 2)
+
+  const anim = layer.animate(
+    [
+      { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+      { opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx}px, ${dy}px) scale(${grow})`, opacity: 0 },
+    ],
+    { duration: HANDOFF_MS, easing: 'cubic-bezier(.45,0,.75,1)', fill: 'forwards' },
+  )
+  anim.onfinish = () => layer.remove()
+  anim.oncancel = () => layer.remove()
+}
 
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -59,7 +116,10 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       if (range <= 0) return
       if (-rect.top / range < END) return
       done = true
-      timer = window.setTimeout(onDone, SETTLE_MS)
+      timer = window.setTimeout(() => {
+        handOff(scene)
+        onDone()
+      }, SETTLE_MS)
     }
     raf = requestAnimationFrame(tick)
 
