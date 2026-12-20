@@ -42,6 +42,11 @@ body {
 }
 
 /* El editor ocupa la ventana entera y gestiona su propio scroll. */
+/* La escena de entrada se recorre con el scroll de la ventana. */
+body[data-stage='intro'] {
+  background: #0b0714;
+}
+
 body[data-stage='ide'] {
   overflow: hidden;
   background: #1e1e1e;
