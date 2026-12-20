@@ -47,6 +47,7 @@ const T = {
   busy: { es: 'Ocupado', en: 'Busy' },
   classic: { es: 'CV clásico', en: 'Classic CV' },
   deskTab: { es: 'Abrir la escena del escritorio', en: 'Open the desk scene' },
+  desk: { es: 'Escritorio', en: 'Desk' },
   branch: { es: 'main', en: 'main' },
   langLabel: { es: 'Idioma', en: 'Language' },
 }
@@ -145,6 +146,9 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
         <span>⎇ {tr(T.branch)}</span>
         <span className={styles.hideSmall}>{file.lang}</span>
         <span className={styles.right}>
+          <button type="button" onClick={() => { location.hash = '#escritorio' }}>
+            {tr(T.desk)}
+          </button>
           <button type="button" onClick={onClassic}>
             {tr(T.classic)}
           </button>
