@@ -10,10 +10,11 @@
  * vista y el visitante elige, en lugar de atravesarlo todo.
  */
 
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 
 import { profile } from '../content/profile'
 import { cvHref, hrefForLang, useLang, usePick } from '../i18n'
+import { isMusicPlaying, stopMusic, subscribeMusic } from '../intro/music'
 import { Terminal } from '../terminal/Terminal'
 import { Contacto } from './Contacto'
 import { Experiencia } from './Experiencia'
@@ -48,6 +49,7 @@ const T = {
   classic: { es: 'CV clásico', en: 'Classic CV' },
   deskTab: { es: 'Abrir la escena del escritorio', en: 'Open the desk scene' },
   desk: { es: 'Escritorio', en: 'Desk' },
+  music: { es: 'Música sonando · callar', en: 'Music playing · mute' },
   branch: { es: 'main', en: 'main' },
   langLabel: { es: 'Idioma', en: 'Language' },
 }
@@ -87,6 +89,11 @@ export function Ide() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  // La música de la escena puede seguir sonando aquí; si suena, se ofrece
+  // apagarla. El tercer argumento es para dibujar la página en el build,
+  // donde no hay nada sonando.
+  const music = useSyncExternalStore(subscribeMusic, isMusicPlaying, () => false)
 
   const file = FILES.find((item) => item.id === active) ?? FILES[0]!
   const editorRef = useRef<HTMLElement>(null)
@@ -172,6 +179,11 @@ export function Ide() {
         <span>⎇ {tr(T.branch)}</span>
         <span className={styles.hideSmall}>{file.lang}</span>
         <span className={styles.right}>
+          {music && (
+            <button type="button" className={styles.playing} onClick={stopMusic}>
+              <i aria-hidden /> {tr(T.music)}
+            </button>
+          )}
           <button type="button" onClick={() => { location.hash = '#escritorio' }}>
             {tr(T.desk)}
           </button>

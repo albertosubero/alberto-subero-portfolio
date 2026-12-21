@@ -557,3 +557,30 @@
     padding: 0 18px;
   }
 }
+
+/* La música de la escena puede seguir sonando en el editor; este botón la
+   calla. Solo aparece mientras suena, y el punto late para que se note que
+   algo está sonando aunque no se vea. */
+.playing {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+}
+
+.playing i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .playing i {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pulse {
+  50% { opacity: 0.25; }
+}

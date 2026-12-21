@@ -1,0 +1,81 @@
+/*
+ * La pantalla de carga de la escena.
+ *
+ * La escena se trae unos cuatro megas entre el vídeo de fondo, las figuras y
+ * el del zoom. Sin esto, la primera visita se queda unos segundos en negro
+ * sin saber si la web está rota o cargando.
+ */
+
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: #0b0714;
+  color: #f3ecff;
+  font-family: var(--font-sans);
+}
+
+.loader[data-done] {
+  animation: fade 0.45s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes fade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.name {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.role {
+  margin: -14px 0 0;
+  color: #a98fd0;
+  font-size: 0.86rem;
+}
+
+/* Barra de progreso: la parte llena es lo que lleva descargado del vídeo. */
+.bar {
+  width: min(260px, 60vw);
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #2a1b40;
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #b26bff, #ffd27a);
+  transition: width 0.3s ease-out;
+}
+
+.count {
+  margin: 0;
+  color: #7c6a99;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader[data-done] {
+    animation-duration: 0.01s;
+  }
+
+  .fill {
+    transition: none;
+  }
+}

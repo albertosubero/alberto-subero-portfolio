@@ -11,9 +11,11 @@
  * no se ve.
  */
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useLang, usePick, type Lang, type Phrase } from '../i18n'
+import { setMusicPlaying, setMusicStopper } from './music'
+import styles from './Escritorio.module.css'
 
 const SRC = '/escritorio/escritorio-interactivo.js'
 
@@ -46,6 +48,8 @@ const COPY: Record<string, Phrase> = {
     en: 'With sound. Touch the objects on the desk.',
   },
   status: { es: 'Baja para entrar al editor', en: 'Scroll down to open the editor' },
+  role: { es: 'Senior Frontend Developer', en: 'Senior Frontend Developer' },
+  loading: { es: 'Cargando la escena', en: 'Loading the scene' },
   music: { es: 'Música en los auriculares', en: 'Music in the headphones' },
 }
 
@@ -56,33 +60,76 @@ const THEIRS = { hint: 'Haz clic en las figuras', music: 'Música en los audífo
 const PERSON = 'La persona (música on/off)'
 
 /**
- * Deja la escena en silencio.
+ * Calla el vídeo al salir de la escena.
  *
- * El vídeo se pausa y se silencia, pero la música de los auriculares es un
- * `setInterval` dentro de su componente que nadie para: al irse al editor
- * seguía sonando. No se puede cancelar desde fuera, así que se apaga como lo
- * haría una persona, pulsando el objeto que la enciende.
+ * La música de los auriculares sí puede seguir en el editor: es un sonido que
+ * el visitante ha encendido a propósito, y allí tiene un botón para callarla.
+ * El vídeo de fondo no, porque ese no lo ha pedido nadie.
  */
-function hush(scene: HTMLElement, tr: (p: Phrase) => string) {
-  const root = scene.shadowRoot
-  if (!root) return
+function hush(scene: HTMLElement) {
+  const video = scene.shadowRoot?.querySelector('video')
+  if (!video) return
+  scene.dataset.muted = video.muted ? '1' : '0'
+  video.muted = true
+  video.pause()
+}
 
-  const playing = root.querySelector('#status')?.textContent?.trim()
-  const isPlaying = playing === THEIRS.music || playing === tr(COPY.music!)
-  if (isPlaying) {
-    const names = [PERSON, OBJECT_NAMES[PERSON]]
-    const person = [...root.querySelectorAll('#hot button')].find((b) =>
-      names.includes(b.getAttribute('aria-label') ?? ''),
-    )
-    ;(person as HTMLButtonElement | undefined)?.click()
+/**
+ * Vigila la descarga de la escena para la pantalla de carga.
+ *
+ * El porcentaje sale de lo que el vídeo de fondo lleva almacenado, que es el
+ * archivo grande y el que marca cuándo se puede empezar. Con un tope de
+ * tiempo: si la conexión es mala, más vale enseñar la escena a medio cargar
+ * que dejar a alguien mirando una barra.
+ */
+function watchLoading(scene: HTMLElement, onProgress: (pct: number) => void, done: () => void) {
+  const video = scene.shadowRoot?.querySelector('video')
+  if (!video) return done()
+
+  let finished = false
+  const finish = () => {
+    if (finished) return
+    finished = true
+    onProgress(100)
+    // El 100 % se deja ver un instante antes de apartar la pantalla.
+    window.setTimeout(done, 420)
   }
 
-  const video = root.querySelector('video')
-  if (video) {
-    scene.dataset.muted = video.muted ? '1' : '0'
-    video.muted = true
-    video.pause()
+  const tick = () => {
+    if (finished) return
+    const total = video.duration
+    const end = video.buffered.length ? video.buffered.end(video.buffered.length - 1) : 0
+    if (total > 0) onProgress(Math.min(99, Math.round((end / total) * 100)))
+    if (video.readyState >= 3) finish()
   }
+
+  video.addEventListener('progress', tick)
+  video.addEventListener('loadeddata', tick)
+  video.addEventListener('canplay', finish)
+  video.addEventListener('error', finish)
+  const poll = window.setInterval(tick, 200)
+  const cap = window.setTimeout(finish, LOADER_CAP_MS)
+  tick()
+
+  const cleanup = () => {
+    clearInterval(poll)
+    clearTimeout(cap)
+    video.removeEventListener('progress', tick)
+    video.removeEventListener('loadeddata', tick)
+    video.removeEventListener('canplay', finish)
+    video.removeEventListener('error', finish)
+  }
+  video.addEventListener('canplay', cleanup, { once: true })
+  window.setTimeout(cleanup, LOADER_CAP_MS + 100)
+}
+
+/** Apaga la música pulsando el objeto que la enciende, que es su interruptor. */
+function musicSwitch(root: ShadowRoot): HTMLButtonElement | null {
+  const names = [PERSON, OBJECT_NAMES[PERSON]]
+  const found = [...root.querySelectorAll('#hot button')].find((b) =>
+    names.includes(b.getAttribute('aria-label') ?? ''),
+  )
+  return (found as HTMLButtonElement | undefined) ?? null
 }
 
 /** `Desliza hacia abajo`, que va suelto en su plantilla. */
@@ -159,9 +206,14 @@ function dressUp(scene: HTMLElement, lang: Lang, tr: (p: Phrase) => string) {
     const now = status.textContent?.trim()
     const mine = now === THEIRS.hint ? tr(COPY.status!) : now === THEIRS.music ? tr(COPY.music!) : null
     if (mine && mine !== now) status.textContent = mine
+    // La línea de estado es lo único que delata si la música está sonando.
+    const text = status.textContent?.trim()
+    setMusicPlaying(text === THEIRS.music || text === tr(COPY.music!))
   }
   translate()
   new MutationObserver(translate).observe(status, { childList: true, characterData: true, subtree: true })
+
+  setMusicStopper(() => musicSwitch(root)?.click())
 }
 
 let instance: HTMLElement | null = null
@@ -298,10 +350,16 @@ function handOff(started: () => void) {
 }
 
 
+/** Cuánto se espera como mucho antes de enseñar la escena igualmente. */
+const LOADER_CAP_MS = 9000
+
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const tr = usePick()
   const lang = useLang()
+  // Al volver a la escena los archivos ya están: no se enseña la carga otra vez.
+  const [ready, setReady] = useState(() => (instance?.shadowRoot?.querySelector('video')?.readyState ?? 0) >= 3)
+  const [loaded, setLoaded] = useState(0)
 
   useEffect(() => {
     const host = hostRef.current
@@ -311,7 +369,10 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
 
     const scene = scenery(tr(COPY.heading!))
     host.append(scene)
-    void customElements.whenDefined('escritorio-interactivo').then(() => dressUp(scene, lang, tr))
+    void customElements.whenDefined('escritorio-interactivo').then(() => {
+      dressUp(scene, lang, tr)
+      watchLoading(scene, setLoaded, () => setReady(true))
+    })
 
     // Al volver, el vídeo estaba pausado y mudo: se recupera como estaba, y
     // solo si ya se había pasado la puerta de entrada.
@@ -343,12 +404,28 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       cancelAnimationFrame(raf)
       // Se calla y se suelta, pero no se destruye: la instancia se guarda
       // para la próxima visita.
-      hush(scene, tr)
+      hush(scene)
       scene.remove()
     }
     // El idioma no cambia sin recargar la página.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone])
 
-  return <div ref={hostRef} />
+  return (
+    <>
+      {!ready && (
+        <div className={styles.loader} data-done={loaded >= 100 || undefined}>
+          <p className={styles.name}>Alberto Subero</p>
+          <p className={styles.role}>{tr(COPY.role!)}</p>
+          <span className={styles.bar}>
+            <span className={styles.fill} style={{ width: `${loaded}%` }} />
+          </span>
+          <p className={styles.count}>
+            {tr(COPY.loading!)} {loaded}%
+          </p>
+        </div>
+      )}
+      <div ref={hostRef} />
+    </>
+  )
 }
