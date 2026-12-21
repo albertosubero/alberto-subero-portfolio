@@ -95,113 +95,131 @@ function whenStill(zoom: HTMLCanvasElement, go: () => void) {
   timer = window.setTimeout(check, 70)
   return () => clearTimeout(timer)
 }
-/** Lo que dura el empujón final hasta el editor. */
-const HANDOFF_MS = 520
 
-const BRIDGE = '/puente-editor.webp'
+/** El vídeo de transición: del escritorio al editor, con su propio sonido. */
+const CLIP = '/transicion.mp4'
+/**
+ * Dónde se engancha dentro del vídeo.
+ *
+ * Su vídeo recorre el viaje entero, desde el plano abierto del escritorio.
+ * Pero a estas alturas el visitante ya ha hecho ese camino deslizando, así
+ * que empieza por donde su encuadre se parece al punto en que la escena se
+ * detiene: el monitor centrado, con la peana y la mesa debajo.
+ */
+const CLIP_START = 1.9
+/** Cuánto antes del final se monta el editor, para que el relevo no se vea. */
+const LEAD_OUT = 0.26
+
+let clip: HTMLVideoElement | null = null
 
 /**
- * Dónde cae la pantalla del monitor dentro del último fotograma del zoom,
- * en fracción de sus 1280 × 720. El fotograma no termina en un editor a
- * pantalla completa: termina en el monitor entero, con su peana. Por eso el
- * salto directo al editor chirriaba.
+ * Prepara el vídeo en cuanto se entra en la escena, no en el momento del
+ * cambio: así llega descargado y colocado en su fotograma de salida. Al pedir
+ * `currentTime` el navegador solo baja desde ahí, no el vídeo entero.
  */
-const SCREEN = { x: 0.2227, y: 0.1944, w: 0.5563, h: 0.5514 }
+function prepareClip(): HTMLVideoElement {
+  if (clip) return clip
+  const el = document.createElement('video')
+  el.src = CLIP
+  el.preload = 'auto'
+  el.playsInline = true
+  Object.assign(el.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    objectFit: 'cover',
+    zIndex: '9999',
+    opacity: '0',
+    pointerEvents: 'none',
+    background: '#0b0714',
+  })
+  el.addEventListener('loadedmetadata', () => { el.currentTime = CLIP_START }, { once: true })
+  clip = el
+  return el
+}
 
 /**
- * Despide la escena sin corte.
+ * Despide la escena con el vídeo de transición.
  *
- * Tres capas que se mueven juntas: el último fotograma del zoom, una captura
- * nítida de editor colocada justo encima de la pantalla del monitor, y el
- * editor de verdad, que ya está montado debajo. La cámara sigue empujando
- * hacia el centro de esa pantalla hasta que la pantalla es la ventana; por el
- * camino la foto se desvanece y queda el editor.
- *
- * Todo cuelga del body, fuera de React, para sobrevivir al cambio de
- * pantalla, y se borra solo al terminar.
+ * Debajo queda congelado el último fotograma del zoom, para que no haya hueco
+ * mientras el vídeo aparece. El editor se monta un poco antes del final: los
+ * últimos fotogramas del vídeo ya son el editor, así que el relevo no se ve.
  */
-function handOff(scene: Element, started: () => void) {
+function handOff(scene: HTMLElement, started: () => void) {
   const stage = scene.shadowRoot?.querySelector('#stage')
   const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
-  if (!stage || !zoom) return started()
+  const film = clip
+  if (!stage || !zoom || !film) return started()
 
   const rect = stage.getBoundingClientRect()
-  if (rect.width < 1 || rect.height < 1) return started()
-
-  const photo = document.createElement('canvas')
-  photo.width = zoom.width
-  photo.height = zoom.height
-  const ctx = photo.getContext('2d')
-  if (!ctx) return started()
+  const frozen = document.createElement('canvas')
+  frozen.width = zoom.width
+  frozen.height = zoom.height
   try {
-    ctx.drawImage(zoom, 0, 0)
-  } catch {
-    return started()
+    frozen.getContext('2d')?.drawImage(zoom, 0, 0)
+    Object.assign(frozen.style, {
+      position: 'fixed',
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      zIndex: '9998',
+      pointerEvents: 'none',
+    })
+    document.body.append(frozen)
+  } catch { /* sin fotograma que congelar: el vídeo entra igual */ }
+
+  // La escena se calla antes de que empiece el vídeo, para no solaparse.
+  const ambient = video(scene)
+  if (ambient) {
+    scene.dataset.muted = ambient.muted ? '1' : '0'
+    ambient.muted = true
+    ambient.pause()
   }
 
-  const box = document.createElement('div')
-  const pct = (v: number) => `${v * 100}%`
-  // El punto fijo del acercamiento es el centro de la pantalla del monitor.
-  const originX = SCREEN.x + SCREEN.w / 2
-  const originY = SCREEN.y + SCREEN.h / 2
-  Object.assign(box.style, {
-    position: 'fixed',
-    left: `${rect.left}px`,
-    top: `${rect.top}px`,
-    width: `${rect.width}px`,
-    height: `${rect.height}px`,
-    transformOrigin: `${pct(originX)} ${pct(originY)}`,
-    zIndex: '9999',
-    pointerEvents: 'none',
-    willChange: 'transform, opacity',
-  })
+  document.body.append(film)
+  if (Math.abs(film.currentTime - CLIP_START) > 0.3) film.currentTime = CLIP_START
 
-  Object.assign(photo.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' })
+  let handed = false
+  const hand = () => {
+    if (handed) return
+    handed = true
+    started()
+  }
 
-  const bridge = document.createElement('img')
-  bridge.src = BRIDGE
-  bridge.alt = ''
-  Object.assign(bridge.style, {
-    position: 'absolute',
-    left: pct(SCREEN.x),
-    top: pct(SCREEN.y),
-    width: pct(SCREEN.w),
-    height: pct(SCREEN.h),
-    opacity: '0',
-  })
+  const finish = () => {
+    hand()
+    film.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).onfinish =
+      () => {
+        film.pause()
+        film.remove()
+        frozen.remove()
+      }
+  }
 
-  box.append(photo, bridge)
-  document.body.append(box)
+  const watch = () => {
+    if (!film.duration || film.currentTime < film.duration - LEAD_OUT) {
+      if (!film.ended) requestAnimationFrame(watch)
+      else finish()
+      return
+    }
+    finish()
+  }
 
-  // Cuánto hay que acercarse para que la pantalla del monitor llene la ventana
-  const grow = Math.max(innerWidth / (rect.width * SCREEN.w), innerHeight / (rect.height * SCREEN.h))
-  const dx = innerWidth / 2 - (rect.left + rect.width * originX)
-  const dy = innerHeight / 2 - (rect.top + rect.height * originY)
+  const go = () => {
+    film.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'forwards' })
+    requestAnimationFrame(watch)
+  }
 
-  const push = box.animate(
-    [
-      { transform: 'translate(0px, 0px) scale(1)' },
-      { transform: `translate(${dx}px, ${dy}px) scale(${grow})` },
-    ],
-    { duration: HANDOFF_MS, easing: 'cubic-bezier(.25,0,.5,1)', fill: 'forwards' },
-  )
-  // El editor se monta cuando el empujón ya está en marcha. Montarlo antes
-  // robaba el primer fotograma: la capa se quedaba quieta medio segundo y eso
-  // es justo lo que se sentía lento.
-  void push.ready.then(started).catch(started)
-  // La pantalla se vuelve nítida enseguida: es el puente entre la foto y el editor.
-  bridge.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out', fill: 'forwards' })
-  // El monitor y la mesa se van quedando fuera de cuadro; se apagan por el camino.
-  photo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 360, delay: 160, easing: 'ease-in', fill: 'forwards' })
-
-  const out = box.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 180,
-    delay: HANDOFF_MS - 170,
-    easing: 'ease-in',
-    fill: 'forwards',
-  })
-  out.onfinish = () => box.remove()
-  out.oncancel = () => box.remove()
+  // Con sonido si el navegador deja; si no, mudo, pero que se vea.
+  film
+    .play()
+    .then(go)
+    .catch(() => {
+      film.muted = true
+      film.play().then(go).catch(hand)
+    })
 }
 
 export function Escritorio({ onDone }: { onDone: () => void }) {
@@ -212,10 +230,9 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
     if (!host) return
 
     loadComponent()
-    // Se descodifica ahora, no en mitad de la transición.
-    const prefetch = new Image()
-    prefetch.src = BRIDGE
-    void prefetch.decode().catch(() => {})
+    // El vídeo de transición se va descargando desde ya, para que al final
+    // del zoom esté listo y no haya que esperarlo.
+    prepareClip()
 
     const scene = scenery()
     host.append(scene)
