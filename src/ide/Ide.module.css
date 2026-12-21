@@ -481,3 +481,67 @@
   position: absolute;
   left: -9999px;
 }
+
+/* ------------------------------------------------- dedos en vez de ratón */
+
+/*
+ * Con el dedo hace falta blanco donde apuntar. Medido en un móvil de 375:
+ * los campos del formulario y las opciones quedaban en 22 px de alto, las
+ * pestañas en 41 y los botones del pie en 28, cuando lo recomendado son 44.
+ *
+ * Va por `pointer: coarse` y no por ancho de pantalla: lo que importa es con
+ * qué se señala, no cuánto mide la ventana. Con ratón no cambia nada.
+ */
+@media (pointer: coarse) {
+  .tab {
+    min-height: 44px;
+    padding: 0 18px;
+  }
+
+  .status {
+    padding: 0 12px;
+  }
+
+  .status button,
+  .status a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 4px;
+  }
+
+  .langs a {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+  }
+
+  .panelToggle {
+    min-height: 36px;
+  }
+
+  /* El valor editable crece y con él su línea; en un formulario es justo la
+     línea que hay que poder tocar. */
+  .input {
+    min-height: 40px;
+    padding: 0 6px;
+  }
+
+  .area {
+    min-height: 120px;
+    padding: 10px;
+  }
+
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 8px;
+  }
+
+  .run {
+    min-height: 44px;
+    padding: 0 18px;
+  }
+}

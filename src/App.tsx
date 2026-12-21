@@ -11,6 +11,15 @@ type Stage = 'intro' | 'ide' | 'classic'
 /** Se recuerda que ya la vio, para no repetírsela en cada visita. */
 const SEEN = 'escritorio-visto'
 
+/**
+ * En un teléfono la escena ocupa un cuarto de la pantalla, sus figuras quedan
+ * en zonas de 13 px que no se pueden tocar y se lleva 3,8 MB de datos. Ahí se
+ * entra directo al editor; quien quiera verla igualmente tiene el botón.
+ */
+function isPhone() {
+  return window.matchMedia('(max-width: 767px)').matches
+}
+
 function seenIntro() {
   try {
     return localStorage.getItem(SEEN) === '1'
@@ -30,7 +39,7 @@ function stageFromHash(): Stage {
   if (location.hash === '#cv') return 'classic'
   if (location.hash === '#escritorio') return 'intro'
   if (location.hash.length > 1) return 'ide'
-  return seenIntro() ? 'ide' : 'intro'
+  return seenIntro() || isPhone() ? 'ide' : 'intro'
 }
 
 export default function App() {

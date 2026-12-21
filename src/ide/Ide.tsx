@@ -52,25 +52,37 @@ const T = {
   langLabel: { es: 'Idioma', en: 'Language' },
 }
 
-function fileFromHash(): string {
+/**
+ * El archivo que pide el hash, o null si el hash no es de los suyos.
+ *
+ * Antes devolvía el primero para cualquier hash desconocido, y con eso el
+ * editor se apropiaba de #escritorio: al pulsar el botón reescribía la
+ * dirección a #readme y la escena no llegaba a abrirse.
+ */
+function fileFromHash(): string | null {
   const id = location.hash.replace('#', '')
-  return FILES.some((file) => file.id === id) ? id : FILES[0]!.id
+  return FILES.some((file) => file.id === id) ? id : null
 }
 
 export function Ide({ onClassic }: { onClassic: () => void }) {
   const tr = usePick()
   const lang = useLang()
-  const [active, setActive] = useState(fileFromHash)
+  const [active, setActive] = useState(() => fileFromHash() ?? FILES[0]!.id)
   // En una pantalla estrecha la terminal se come el editor, así que empieza
   // plegada; en escritorio es justo lo que hay que enseñar.
   const [panel, setPanel] = useState(() => window.innerWidth >= 860)
 
   useEffect(() => {
+    // Las direcciones que no son de un archivo las gestiona App: no se tocan.
+    if (location.hash === '#escritorio' || location.hash === '#cv') return
     if (location.hash !== `#${active}`) history.replaceState(null, '', `#${active}`)
   }, [active])
 
   useEffect(() => {
-    const onHash = () => setActive(fileFromHash())
+    const onHash = () => {
+      const id = fileFromHash()
+      if (id) setActive(id)
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])

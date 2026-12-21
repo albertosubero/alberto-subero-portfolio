@@ -301,3 +301,16 @@
 .root[data-theme='ide'] .screen {
   scrollbar-color: #4a4a4a transparent;
 }
+
+/* Con el dedo, los comandos de abajo y la línea de escritura necesitan sitio. */
+@media (pointer: coarse) {
+  .chips button {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+
+  .prompt {
+    align-items: center;
+    min-height: 44px;
+  }
+}
