@@ -52,6 +52,39 @@ const COPY: Record<string, Phrase> = {
 /** Los dos textos que el componente escribe solo en su línea de estado. */
 const THEIRS = { hint: 'Haz clic en las figuras', music: 'Música en los audífonos' }
 
+/** El objeto que enciende y apaga la música, por su nombre original. */
+const PERSON = 'La persona (música on/off)'
+
+/**
+ * Deja la escena en silencio.
+ *
+ * El vídeo se pausa y se silencia, pero la música de los auriculares es un
+ * `setInterval` dentro de su componente que nadie para: al irse al editor
+ * seguía sonando. No se puede cancelar desde fuera, así que se apaga como lo
+ * haría una persona, pulsando el objeto que la enciende.
+ */
+function hush(scene: HTMLElement, tr: (p: Phrase) => string) {
+  const root = scene.shadowRoot
+  if (!root) return
+
+  const playing = root.querySelector('#status')?.textContent?.trim()
+  const isPlaying = playing === THEIRS.music || playing === tr(COPY.music!)
+  if (isPlaying) {
+    const names = [PERSON, OBJECT_NAMES[PERSON]]
+    const person = [...root.querySelectorAll('#hot button')].find((b) =>
+      names.includes(b.getAttribute('aria-label') ?? ''),
+    )
+    ;(person as HTMLButtonElement | undefined)?.click()
+  }
+
+  const video = root.querySelector('video')
+  if (video) {
+    scene.dataset.muted = video.muted ? '1' : '0'
+    video.muted = true
+    video.pause()
+  }
+}
+
 /** `Desliza hacia abajo`, que va suelto en su plantilla. */
 const SCROLL_HINT: Phrase = { es: 'Desliza hacia abajo', en: 'Scroll down' }
 
@@ -310,12 +343,7 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       cancelAnimationFrame(raf)
       // Se calla y se suelta, pero no se destruye: la instancia se guarda
       // para la próxima visita.
-      const out = video(scene)
-      if (out) {
-        scene.dataset.muted = out.muted ? '1' : '0'
-        out.muted = true
-        out.pause()
-      }
+      hush(scene, tr)
       scene.remove()
     }
     // El idioma no cambia sin recargar la página.
