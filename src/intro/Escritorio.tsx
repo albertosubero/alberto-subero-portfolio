@@ -13,7 +13,7 @@
 
 import { useEffect, useRef } from 'react'
 
-import { usePick, type Phrase } from '../i18n'
+import { useLang, usePick, type Lang, type Phrase } from '../i18n'
 
 const SRC = '/escritorio/escritorio-interactivo.js'
 
@@ -52,12 +52,39 @@ const COPY: Record<string, Phrase> = {
 /** Los dos textos que el componente escribe solo en su línea de estado. */
 const THEIRS = { hint: 'Haz clic en las figuras', music: 'Música en los audífonos' }
 
+/** `Desliza hacia abajo`, que va suelto en su plantilla. */
+const SCROLL_HINT: Phrase = { es: 'Desliza hacia abajo', en: 'Scroll down' }
+
+/**
+ * Los nombres de los objetos, que salen al pasar por encima y son también la
+ * etiqueta que lee un lector de pantalla. Van en castellano dentro de su
+ * lista, así que se traducen por el nombre original.
+ */
+const OBJECT_NAMES: Record<string, string> = {
+  'Bloque de pregunta': 'Question block',
+  Consola: 'Console',
+  'Cráneo de T-rex': 'T-rex skull',
+  'Figura de dinosaurio': 'Dinosaur figure',
+  'Figura del fontanero': 'Plumber figure',
+  'Figura del héroe con escudo': 'Hero with a shield',
+  'La persona (música on/off)': 'The person (music on/off)',
+  'Lámpara (encender/apagar)': 'Lamp (on/off)',
+  'Lámpara de bloque': 'Block lamp',
+  'Lámpara triangular': 'Triangle lamp',
+  Monitor: 'Monitor',
+  Planta: 'Plant',
+  Pokéball: 'Catching ball',
+  Póster: 'Poster',
+  'Taza de café': 'Coffee mug',
+  Ventana: 'Window',
+}
+
 /**
  * Reescribe los textos una vez el componente se ha construido. La línea de
  * estado la vuelve a pisar él al encender la música, así que se vigila y se
  * traduce cada vez.
  */
-function dressUp(scene: HTMLElement, tr: (p: Phrase) => string) {
+function dressUp(scene: HTMLElement, lang: Lang, tr: (p: Phrase) => string) {
   const root = scene.shadowRoot
   if (!root) return
 
@@ -65,6 +92,33 @@ function dressUp(scene: HTMLElement, tr: (p: Phrase) => string) {
   if (enter) enter.textContent = tr(COPY.enter!)
   const hint = root.querySelector('#gate p')
   if (hint) hint.textContent = tr(COPY.hint!)
+
+  // «Desliza hacia abajo»: el texto va suelto antes del <b> de la flecha.
+  const scrollHint = root.querySelector('#hint')?.firstChild
+  if (scrollHint && scrollHint.nodeType === Node.TEXT_NODE) {
+    scrollHint.textContent = tr(SCROLL_HINT)
+  }
+
+  // Los nombres de los objetos: la etiqueta accesible de cada zona y el
+  // rótulo que sale al pasar por encima, que lo escribe él en #tip.
+  if (lang === 'en') {
+    for (const button of root.querySelectorAll('#hot button')) {
+      const name = button.getAttribute('aria-label')
+      const english = name ? OBJECT_NAMES[name] : undefined
+      if (english) button.setAttribute('aria-label', english)
+    }
+    // El rótulo lo escribe él desde su propia lista, así que se traduce cada
+    // vez que cambia en lugar de una sola vez.
+    const tip = root.querySelector('#tip')
+    if (tip) {
+      const translateTip = () => {
+        const now = tip.textContent?.trim()
+        const english = now ? OBJECT_NAMES[now] : undefined
+        if (english && english !== now) tip.textContent = english
+      }
+      new MutationObserver(translateTip).observe(tip, { childList: true, characterData: true, subtree: true })
+    }
+  }
 
   const status = root.querySelector('#status')
   if (!status) return
@@ -214,6 +268,7 @@ function handOff(started: () => void) {
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const tr = usePick()
+  const lang = useLang()
 
   useEffect(() => {
     const host = hostRef.current
@@ -223,7 +278,7 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
 
     const scene = scenery(tr(COPY.heading!))
     host.append(scene)
-    void customElements.whenDefined('escritorio-interactivo').then(() => dressUp(scene, tr))
+    void customElements.whenDefined('escritorio-interactivo').then(() => dressUp(scene, lang, tr))
 
     // Al volver, el vídeo estaba pausado y mudo: se recupera como estaba, y
     // solo si ya se había pasado la puerta de entrada.
