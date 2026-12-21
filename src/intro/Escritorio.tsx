@@ -94,6 +94,67 @@ function whenStill(zoom: HTMLCanvasElement, go: () => void) {
   window.setTimeout(check, 70)
 }
 
+/** Lo que dura el asentamiento final. */
+const SETTLE_MS = 420
+/** Cuánto sigue acercándose el fotograma mientras se desvanece. */
+const DRIFT = 1.04
+
+/**
+ * El relevo entre el último fotograma y el editor.
+ *
+ * Los dos son la misma imagen, así que no hace falta viaje: hace falta que no
+ * se note el corte. El fotograma se congela cubriendo la ventana entera
+ * —no solo la caja de la escena, que va apaisada y dejaría ver el editor
+ * asomando por los lados— y se funde mientras sigue acercándose un pelo, con
+ * una curva que frena. El editor hace el mismo gesto por debajo. Leído de
+ * corrido es la cámara posándose, no un cambio de pantalla.
+ */
+function handOff(scene: Element, started: () => void) {
+  const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
+  if (!zoom || matchMedia('(prefers-reduced-motion: reduce)').matches) return started()
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  const layer = document.createElement('canvas')
+  layer.width = Math.round(window.innerWidth * dpr)
+  layer.height = Math.round(window.innerHeight * dpr)
+  const ctx = layer.getContext('2d')
+  if (!ctx) return started()
+
+  // Se dibuja cubriendo, como object-fit: cover, para que llene la ventana.
+  const cover = Math.max(layer.width / zoom.width, layer.height / zoom.height)
+  const w = zoom.width * cover
+  const h = zoom.height * cover
+  try {
+    ctx.drawImage(zoom, (layer.width - w) / 2, (layer.height - h) / 2, w, h)
+  } catch {
+    return started()
+  }
+
+  Object.assign(layer.style, {
+    position: 'fixed',
+    inset: '0',
+    width: '100%',
+    height: '100%',
+    zIndex: '9999',
+    pointerEvents: 'none',
+    willChange: 'transform, opacity',
+  })
+  document.body.append(layer)
+
+  const fade = layer.animate(
+    [
+      { transform: 'scale(1)', opacity: 1 },
+      { transform: `scale(${DRIFT})`, opacity: 0 },
+    ],
+    { duration: SETTLE_MS, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' },
+  )
+  // El editor se monta cuando el fundido ya corre: montarlo antes le robaba
+  // el primer fotograma y la capa se quedaba un instante quieta.
+  void fade.ready.then(started).catch(started)
+  fade.onfinish = () => layer.remove()
+  fade.oncancel = () => layer.remove()
+}
+
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
 
@@ -126,8 +187,9 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       if (-rect.top / range < END) return
       done = true
       const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
-      if (zoom) whenStill(zoom, onDone)
-      else onDone()
+      const land = () => handOff(scene, onDone)
+      if (zoom) whenStill(zoom, land)
+      else land()
     }
     raf = requestAnimationFrame(tick)
 

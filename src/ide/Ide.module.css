@@ -36,6 +36,25 @@
   font-family: var(--font-mono);
   font-size: 13px;
   line-height: 1.65;
+  animation: settle 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* El mismo gesto que hace la capa que se desvanece encima: el editor llega
+   acercándose un pelo y se posa. Sin fundido, porque lo que había un instante
+   antes ya era esta misma pantalla. */
+@keyframes settle {
+  from {
+    transform: scale(1.012);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------------------ pestañas */
