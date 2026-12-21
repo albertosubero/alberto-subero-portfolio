@@ -60,6 +60,7 @@ const T = {
  * dirección a #readme y la escena no llegaba a abrirse.
  */
 function fileFromHash(): string | null {
+  if (typeof location === 'undefined') return null
   const id = location.hash.replace('#', '')
   return FILES.some((file) => file.id === id) ? id : null
 }
@@ -70,7 +71,7 @@ export function Ide() {
   const [active, setActive] = useState(() => fileFromHash() ?? FILES[0]!.id)
   // En una pantalla estrecha la terminal se come el editor, así que empieza
   // plegada; en escritorio es justo lo que hay que enseñar.
-  const [panel, setPanel] = useState(() => window.innerWidth >= 860)
+  const [panel, setPanel] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 860)
 
   useEffect(() => {
     // Las direcciones que no son de un archivo las gestiona App: no se tocan.
