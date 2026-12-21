@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 
 import { ClassicCV } from './acts/ClassicCV'
+import { homeHref, isCvPath, langFromPath } from './i18n'
 import { Ide } from './ide/Ide'
 
 // La escena pesa mucho más que la web: su propio trozo, y solo cuando toca.
@@ -36,7 +37,9 @@ function seenIntro() {
  * sale en la primera visita y después se entra directo al editor.
  */
 function stageFromHash(): Stage {
-  if (location.hash === '#cv') return 'classic'
+  // El CV clásico es una página de verdad (/cv/ y /en/cv/), con su propio
+  // título y su contenido indexable. #cv se mantiene por los enlaces viejos.
+  if (isCvPath() || location.hash === '#cv') return 'classic'
   if (location.hash === '#escritorio') return 'intro'
   if (location.hash.length > 1) return 'ide'
   return seenIntro() || isPhone() ? 'ide' : 'intro'
@@ -65,12 +68,13 @@ export default function App() {
     setStage('ide')
   }, [])
 
-  if (stage === 'classic') return <ClassicCV onEditor={() => (location.hash = '#readme')} />
+  if (stage === 'classic')
+    return <ClassicCV onEditor={() => (location.href = `${homeHref(langFromPath())}#readme`)} />
   if (stage === 'intro')
     return (
       <Suspense fallback={null}>
         <Escritorio onDone={enterEditor} />
       </Suspense>
     )
-  return <Ide onClassic={() => (location.hash = '#cv')} />
+  return <Ide />
 }

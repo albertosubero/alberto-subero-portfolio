@@ -12,12 +12,14 @@ export default defineConfig({
     // Three.js y el postprocesado van en un chunk diferido que solo carga la pastilla roja
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
-      // Dos páginas reales, una por idioma: cada una lleva su propio title,
-      // meta, Open Graph y JSON-LD en el HTML, sin depender de que el buscador
-      // ejecute JavaScript. en/index.html lo genera scripts/build-en-page.mjs.
+      // Cuatro páginas reales: portada y CV, cada una en sus dos idiomas.
+      // Todas llevan su propio title, meta, Open Graph, canónica y JSON-LD en
+      // el HTML. Las tres derivadas las genera scripts/build-pages.mjs.
       input: {
         main: resolve(__dirname, 'index.html'),
         en: resolve(__dirname, 'en/index.html'),
+        cv: resolve(__dirname, 'cv/index.html'),
+        encv: resolve(__dirname, 'en/cv/index.html'),
       },
     },
   },

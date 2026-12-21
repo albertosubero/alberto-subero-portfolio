@@ -39,7 +39,7 @@ export function Experiencia() {
       node: (
         <>
           <span className={styles.punct}># </span>
-          <span className={styles.h1}>{tr(T.title)}</span>
+          <h2 className={styles.h1}>{tr(T.title)}</h2>
         </>
       ),
     },
@@ -57,8 +57,9 @@ export function Experiencia() {
       node: (
         <>
           <span className={styles.punct}>## </span>
-          <span className={styles.h2}>{job.company}</span>
-          <span className={styles.dim}> — {tr(job.role)}</span>
+          <h3 className={styles.h2}>
+            {job.company} <span className={styles.dim}>— {tr(job.role)}</span>
+          </h3>
         </>
       ),
     })

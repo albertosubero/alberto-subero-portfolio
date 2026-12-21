@@ -29,9 +29,11 @@ export const blank: Line = {}
 export function CodeFile({ lines }: { lines: Line[] }) {
   return (
     <div className={styles.code}>
-      {lines.map((line, index) =>
-        line.hidden ? null : (
-          <div className={styles.row} key={index}>
+      {/* Las líneas plegadas se marcan ocultas en lugar de no dibujarse: se
+          ven igual, pero el texto sigue en el documento y un buscador lo
+          encuentra. Son seis de los siete puestos. */}
+      {lines.map((line, index) => (
+          <div className={styles.row} hidden={line.hidden} key={index}>
             <span className={styles.lineNo}>
               <span className={styles.no}>{index + 1}</span>
               <span className={styles.arrow} aria-hidden>
@@ -54,8 +56,7 @@ export function CodeFile({ lines }: { lines: Line[] }) {
               )}
             </span>
           </div>
-        ),
-      )}
+      ))}
     </div>
   )
 }

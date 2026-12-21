@@ -40,7 +40,7 @@ export function Readme() {
       node: (
         <>
           <span className={styles.punct}># </span>
-          <span className={styles.h1}>{profile.name}</span>
+          <h1 className={styles.h1}>{profile.name}</h1>
         </>
       ),
     },
@@ -60,7 +60,7 @@ export function Readme() {
       node: (
         <>
           <span className={styles.punct}>## </span>
-          <span className={styles.h2}>{tr(T.nowTitle)}</span>
+          <h2 className={styles.h2}>{tr(T.nowTitle)}</h2>
         </>
       ),
     },
@@ -89,7 +89,7 @@ export function Readme() {
       node: (
         <>
           <span className={styles.punct}>## </span>
-          <span className={styles.h2}>{tr(T.linksTitle)}</span>
+          <h2 className={styles.h2}>{tr(T.linksTitle)}</h2>
         </>
       ),
     },

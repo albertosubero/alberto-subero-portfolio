@@ -164,6 +164,11 @@
   display: table-row;
 }
 
+/* `display: table-row` gana al `display: none` del atributo hidden. */
+.row[hidden] {
+  display: none;
+}
+
 .row:hover .lineNo {
   display: table-cell;
   width: 1%;
@@ -244,6 +249,13 @@
 .prop { color: var(--prop); }
 .punct { color: var(--punct); }
 .dim { color: var(--ed-dim); }
+
+.h1,
+.h2 {
+  display: inline;
+  margin: 0;
+  font-family: inherit;
+}
 
 .h1 {
   color: var(--kw);

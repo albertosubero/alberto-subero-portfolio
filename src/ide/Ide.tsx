@@ -10,10 +10,10 @@
  * vista y el visitante elige, en lugar de atravesarlo todo.
  */
 
-import { useEffect, useState, type ComponentType } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 
 import { profile } from '../content/profile'
-import { hrefForLang, useLang, usePick } from '../i18n'
+import { cvHref, hrefForLang, useLang, usePick } from '../i18n'
 import { Terminal } from '../terminal/Terminal'
 import { Contacto } from './Contacto'
 import { Experiencia } from './Experiencia'
@@ -64,7 +64,7 @@ function fileFromHash(): string | null {
   return FILES.some((file) => file.id === id) ? id : null
 }
 
-export function Ide({ onClassic }: { onClassic: () => void }) {
+export function Ide() {
   const tr = usePick()
   const lang = useLang()
   const [active, setActive] = useState(() => fileFromHash() ?? FILES[0]!.id)
@@ -88,7 +88,13 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
   }, [])
 
   const file = FILES.find((item) => item.id === active) ?? FILES[0]!
-  const Body = file.render
+  const editorRef = useRef<HTMLElement>(null)
+
+  // Al cambiar de archivo se vuelve arriba: ahora los cuatro comparten el
+  // mismo contenedor con scroll, así que no se reinicia solo.
+  useEffect(() => {
+    editorRef.current?.scrollTo(0, 0)
+  }, [active])
 
   return (
     <div className={styles.app}>
@@ -131,8 +137,15 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
         </div>
       </div>
 
-      <main className={styles.editor} key={file.id}>
-        <Body />
+      {/* Los cuatro archivos están en el documento y se ocultan los que no
+          tocan. Rendrizar solo el abierto dejaba la web en 1.496 caracteres
+          para un buscador: ni experiencia, ni stack, ni contacto. */}
+      <main className={styles.editor} ref={editorRef}>
+        {FILES.map((item) => (
+          <div key={item.id} hidden={item.id !== active}>
+            <item.render />
+          </div>
+        ))}
       </main>
 
       <section className={styles.panel}>
@@ -161,9 +174,7 @@ export function Ide({ onClassic }: { onClassic: () => void }) {
           <button type="button" onClick={() => { location.hash = '#escritorio' }}>
             {tr(T.desk)}
           </button>
-          <button type="button" onClick={onClassic}>
-            {tr(T.classic)}
-          </button>
+          <a href={cvHref(lang)}>{tr(T.classic)}</a>
           <span className={profile.available ? styles.available : undefined}>
             {profile.available && <i aria-hidden />}
             {tr(profile.available ? T.available : T.busy)}

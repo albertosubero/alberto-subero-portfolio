@@ -8,12 +8,31 @@ export type Lang = 'es' | 'en'
  * idioma es navegar, y lo que comparte alguien lleva el idioma dentro.
  */
 export function langFromPath(pathname = location.pathname): Lang {
-  return pathname.replace(/\/+$/, '').endsWith('/en') || pathname === '/en' ? 'en' : 'es'
+  return /^\/en(\/|$)/.test(pathname) ? 'en' : 'es'
 }
 
-/** La misma vista en el otro idioma, conservando el hash (#readme, #cv…). */
+/** El CV clásico vive en su propia dirección, una por idioma. */
+export function isCvPath(pathname = location.pathname): boolean {
+  return /\/cv\/?$/.test(pathname)
+}
+
+/** La dirección del CV en el idioma dado. */
+export function cvHref(lang: Lang): string {
+  return lang === 'en' ? '/en/cv/' : '/cv/'
+}
+
+/** La portada en el idioma dado. */
+export function homeHref(lang: Lang): string {
+  return lang === 'en' ? '/en/' : '/'
+}
+
+/**
+ * La misma vista en el otro idioma. Conserva el hash en el editor y se queda
+ * en el CV si es donde estás, porque son páginas distintas.
+ */
 export function hrefForLang(lang: Lang, hash = location.hash) {
-  return (lang === 'en' ? '/en/' : '/') + hash
+  if (isCvPath()) return cvHref(lang)
+  return homeHref(lang) + hash
 }
 
 const STORAGE_KEY = 'lang-preference'
