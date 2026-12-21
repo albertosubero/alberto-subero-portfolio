@@ -79,7 +79,7 @@ En `vite.config` añade `vue({ template: { compilerOptions: { isCustomElement: t
 | `hud="off"` | Oculta la barra con título y botones | visible |
 | `debug` | Muestra el botón "Ver zonas" (las zonas clicables) | oculto |
 | `assets="/ruta/assets/"` | Carpeta de assets si no está junto al `.js` (p. ej. en un CDN) | `./assets/` |
-| `style="--scroll-length: 300vh"` | Cuánto scroll dura el zoom (más = más lento) | `400vh` |
+| `style="--scroll-length: 300vh"` | Cuánto scroll dura el zoom (más = más lento) | `250vh` |
 
 ## Ajustes en el código (`escritorio-interactivo.js`)
 
@@ -91,9 +91,9 @@ En `vite.config` añade `vue({ template: { compilerOptions: { isCustomElement: t
 ## Cómo carga (peso)
 
 - Al abrir: video en bucle (~2,7 MB) + figuras (~0,1 MB).
-- 1,2 s después, o al empezar a bajar: `zoom.mp4` (~0,8 MB), que el navegador decodifica con **WebCodecs**.
+- 1,2 s después, o al empezar a bajar: `zoom.mp4` (~1,1 MB), que el navegador decodifica con **WebCodecs**.
   La librería para leer el MP4 (`mp4box.js`, ~150 KB) se carga desde `cdn.jsdelivr.net` en ese momento.
-- Si el navegador no tiene WebCodecs, usa las imágenes de `assets/zoom/` (~3,9 MB) como respaldo.
+- Si el navegador no tiene WebCodecs, usa las imágenes de `assets/zoom/` (~3,7 MB) como respaldo.
   Si tu proyecto no necesita navegadores antiguos puedes borrar esa carpeta.
 
 ## Requisitos
