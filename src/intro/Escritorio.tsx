@@ -93,67 +93,66 @@ function whenStill(zoom: HTMLCanvasElement, go: () => void) {
   }
   window.setTimeout(check, 70)
 }
-
-/** Lo que dura el asentamiento final. */
-const SETTLE_MS = 420
-/** Cuánto sigue acercándose el fotograma mientras se desvanece. */
-const DRIFT = 1.04
+/** Lo que tarda en apagarse la pantalla. */
+const TO_BLACK = 240
+/** Lo que se queda a oscuras, para que el corte se lea como intencionado. */
+const HOLD = 110
+/** Lo que tarda en volver la luz, ya con el editor debajo. */
+const FROM_BLACK = 300
 
 /**
- * El relevo entre el último fotograma y el editor.
+ * El relevo entre la escena y el editor: fundido a negro.
  *
- * Los dos son la misma imagen, así que no hace falta viaje: hace falta que no
- * se note el corte. El fotograma se congela cubriendo la ventana entera
- * —no solo la caja de la escena, que va apaisada y dejaría ver el editor
- * asomando por los lados— y se funde mientras sigue acercándose un pelo, con
- * una curva que frena. El editor hace el mismo gesto por debajo. Leído de
- * corrido es la cámara posándose, no un cambio de pantalla.
+ * No hace falta congelar nada. Se apaga la pantalla sobre la escena viva, se
+ * cambia de pantalla con el negro al cien por cien —así el cambio ocurre sin
+ * que se vea— y se vuelve a encender ya con el editor debajo.
  */
-function handOff(scene: Element, started: () => void) {
-  const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
-  if (!zoom || matchMedia('(prefers-reduced-motion: reduce)').matches) return started()
+function handOff(started: () => void) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return started()
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2)
-  const layer = document.createElement('canvas')
-  layer.width = Math.round(window.innerWidth * dpr)
-  layer.height = Math.round(window.innerHeight * dpr)
-  const ctx = layer.getContext('2d')
-  if (!ctx) return started()
-
-  // Se dibuja cubriendo, como object-fit: cover, para que llene la ventana.
-  const cover = Math.max(layer.width / zoom.width, layer.height / zoom.height)
-  const w = zoom.width * cover
-  const h = zoom.height * cover
-  try {
-    ctx.drawImage(zoom, (layer.width - w) / 2, (layer.height - h) / 2, w, h)
-  } catch {
-    return started()
-  }
-
-  Object.assign(layer.style, {
+  const total = TO_BLACK + HOLD + FROM_BLACK
+  const black = document.createElement('div')
+  Object.assign(black.style, {
     position: 'fixed',
     inset: '0',
-    width: '100%',
-    height: '100%',
     zIndex: '9999',
+    background: '#000',
+    opacity: '0',
     pointerEvents: 'none',
-    willChange: 'transform, opacity',
+    willChange: 'opacity',
   })
-  document.body.append(layer)
+  document.body.append(black)
 
-  const fade = layer.animate(
+  const fade = black.animate(
     [
-      { transform: 'scale(1)', opacity: 1 },
-      { transform: `scale(${DRIFT})`, opacity: 0 },
+      { opacity: 0, easing: 'ease-in' },
+      { opacity: 1, offset: TO_BLACK / total, easing: 'linear' },
+      { opacity: 1, offset: (TO_BLACK + HOLD) / total, easing: 'ease-out' },
+      { opacity: 0 },
     ],
-    { duration: SETTLE_MS, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' },
+    { duration: total, fill: 'forwards' },
   )
-  // El editor se monta cuando el fundido ya corre: montarlo antes le robaba
-  // el primer fotograma y la capa se quedaba un instante quieta.
-  void fade.ready.then(started).catch(started)
-  fade.onfinish = () => layer.remove()
-  fade.oncancel = () => layer.remove()
+
+  let handed = false
+  const hand = () => {
+    if (handed) return
+    handed = true
+    started()
+  }
+  // Se cambia de pantalla ya a oscuras. Se engancha a la animación, no a un
+  // reloj aparte, para que no se adelante si el primer fotograma tarda.
+  void fade.ready.then(() => window.setTimeout(hand, TO_BLACK + 30)).catch(hand)
+
+  fade.onfinish = () => {
+    hand()
+    black.remove()
+  }
+  fade.oncancel = () => {
+    hand()
+    black.remove()
+  }
 }
+
 
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -187,7 +186,7 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       if (-rect.top / range < END) return
       done = true
       const zoom = scene.shadowRoot?.querySelector('canvas#zoom') as HTMLCanvasElement | null
-      const land = () => handOff(scene, onDone)
+      const land = () => handOff(onDone)
       if (zoom) whenStill(zoom, land)
       else land()
     }
