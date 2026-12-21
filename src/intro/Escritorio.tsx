@@ -13,6 +13,8 @@
 
 import { useEffect, useRef } from 'react'
 
+import { usePick, type Phrase } from '../i18n'
+
 const SRC = '/escritorio/escritorio-interactivo.js'
 
 /**
@@ -24,10 +26,65 @@ const SRC = '/escritorio/escritorio-interactivo.js'
  * `if (this.shadowRoot) return`, de modo que volver a engancharlo no lo
  * reinicializa: se reutiliza el mismo y se guarda la referencia al soltarlo.
  */
+/**
+ * Los textos de la escena.
+ *
+ * El componente trae los suyos y solo deja cambiar el título por atributo,
+ * pero su Shadow DOM es abierto, así que los demás se reescriben desde fuera
+ * sin tocar su archivo. Los de serie —«Escritorio interactivo», «Entrar al
+ * escritorio»— no dicen quién eres ni adónde lleva esto, y además son el
+ * único encabezado de la página de entrada.
+ */
+const COPY: Record<string, Phrase> = {
+  heading: {
+    es: 'Alberto Subero — Senior Frontend Developer',
+    en: 'Alberto Subero — Senior Frontend Developer',
+  },
+  enter: { es: 'Entrar', en: 'Enter' },
+  hint: {
+    es: 'Con sonido. Toca los objetos del escritorio.',
+    en: 'With sound. Touch the objects on the desk.',
+  },
+  status: { es: 'Baja para entrar al editor', en: 'Scroll down to open the editor' },
+  music: { es: 'Música en los auriculares', en: 'Music in the headphones' },
+}
+
+/** Los dos textos que el componente escribe solo en su línea de estado. */
+const THEIRS = { hint: 'Haz clic en las figuras', music: 'Música en los audífonos' }
+
+/**
+ * Reescribe los textos una vez el componente se ha construido. La línea de
+ * estado la vuelve a pisar él al encender la música, así que se vigila y se
+ * traduce cada vez.
+ */
+function dressUp(scene: HTMLElement, tr: (p: Phrase) => string) {
+  const root = scene.shadowRoot
+  if (!root) return
+
+  const enter = root.querySelector('#enter')
+  if (enter) enter.textContent = tr(COPY.enter!)
+  const hint = root.querySelector('#gate p')
+  if (hint) hint.textContent = tr(COPY.hint!)
+
+  const status = root.querySelector('#status')
+  if (!status) return
+  const translate = () => {
+    const now = status.textContent?.trim()
+    const mine = now === THEIRS.hint ? tr(COPY.status!) : now === THEIRS.music ? tr(COPY.music!) : null
+    if (mine && mine !== now) status.textContent = mine
+  }
+  translate()
+  new MutationObserver(translate).observe(status, { childList: true, characterData: true, subtree: true })
+}
+
 let instance: HTMLElement | null = null
 
-function scenery(): HTMLElement {
-  instance ??= document.createElement('escritorio-interactivo')
+function scenery(heading: string): HTMLElement {
+  if (!instance) {
+    instance = document.createElement('escritorio-interactivo')
+    // Antes de engancharlo: el componente lee el atributo al construirse.
+    instance.setAttribute('heading', heading)
+  }
   return instance
 }
 
@@ -156,6 +213,7 @@ function handOff(started: () => void) {
 
 export function Escritorio({ onDone }: { onDone: () => void }) {
   const hostRef = useRef<HTMLDivElement>(null)
+  const tr = usePick()
 
   useEffect(() => {
     const host = hostRef.current
@@ -163,8 +221,9 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
 
     loadComponent()
 
-    const scene = scenery()
+    const scene = scenery(tr(COPY.heading!))
     host.append(scene)
+    void customElements.whenDefined('escritorio-interactivo').then(() => dressUp(scene, tr))
 
     // Al volver, el vídeo estaba pausado y mudo: se recupera como estaba, y
     // solo si ya se había pasado la puerta de entrada.
@@ -204,6 +263,8 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
       }
       scene.remove()
     }
+    // El idioma no cambia sin recargar la página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone])
 
   return <div ref={hostRef} />
