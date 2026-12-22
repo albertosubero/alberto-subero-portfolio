@@ -138,12 +138,47 @@ function noise(dur, { f = 1000, q = 1, kind = 'bandpass', vol = .2, at = 0, to }
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(fl).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur + .02);
 }
+// Rugido: dos formantes con un hueco entre ellos (eso distingue una garganta de
+// un barrido de ruido) y un temblor de ~20 Hz que lo hace gruñir. Las bandas
+// salen del rugido original: ~54% por debajo de 120 Hz, ~4% entre 120 y 300,
+// ~28% entre 300 y 700, y un hilo de aire arriba.
+function growl(k = 1, vol = .13) {
+  if (muted || !ac) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = ac.currentTime, dur = 1.7 * k;
+  const out = ac.createGain();
+  out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(vol, t + .12);
+  out.gain.setValueAtTime(vol, t + dur * .6); out.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  out.connect(master);
+  // El temblor de la garganta: sin esto es un sintetizador, no un bicho
+  const trem = ac.createGain(); trem.gain.setValueAtTime(1, t); trem.connect(out);
+  const lfo = ac.createOscillator(), lg = ac.createGain();
+  lfo.frequency.setValueAtTime(26, t); lfo.frequency.linearRampToValueAtTime(15, t + dur);
+  lg.gain.value = .3; lfo.connect(lg).connect(trem.gain); lfo.start(t); lfo.stop(t + dur);
+  // El grave, que es quien manda. Dos filtros en cascada para que los armonicos
+  // no rellenen el hueco de 120-300 Hz.
+  const o = ac.createOscillator(), og = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(82, t); o.frequency.exponentialRampToValueAtTime(52, t + dur);
+  let n = o;
+  for (let i = 0; i < 2; i++) { const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 110; lp.Q.value = .7; n = n.connect(lp); }
+  og.gain.value = .55; n.connect(og).connect(trem); o.start(t); o.stop(t + dur);
+  // La boca: tres formantes de ruido que se mueven mientras dura
+  [[430, 3, 2.6, 620, 300], [1150, 5, .6, 900, 1400], [2600, 2, .25, 2200, 3000]].forEach(([fc, q, g0, fa, fb]) => {
+    const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), gg = ac.createGain();
+    src.buffer = noiseBuf; src.loop = true; bp.type = 'bandpass'; bp.Q.value = q;
+    bp.frequency.setValueAtTime(fa, t);
+    bp.frequency.linearRampToValueAtTime(fc, t + dur * .45);
+    bp.frequency.linearRampToValueAtTime(fb, t + dur);
+    gg.gain.value = g0; src.connect(bp).connect(gg).connect(trem); src.start(t); src.stop(t + dur);
+  });
+}
+
 const S = {
   jump: () => tone(260, .22, { to: 820, vol: .12 }),
   coin: () => { tone(1175, .08, { vol: .1 }); tone(1760, .35, { vol: .1, at: .08 }); },
   chime: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .5, { type: 'triangle', vol: .12, at: i * .09 })),
   chord: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 1.4, { type: 'sine', vol: .09, at: i * .04 })),
-  roar: (k = 1) => { noise(1.1 * k, { f: 900, to: 180, kind: 'lowpass', vol: .35 }); tone(110, 1.1 * k, { type: 'sawtooth', to: 50, vol: .14, vib: 18 }); },
+  roar: (k = 1) => growl(k),
   click: () => noise(.03, { f: 3000, kind: 'highpass', vol: .25 }),
   key: () => noise(.025, { f: rnd(2500, 4500), q: 2, vol: .06 }),
   slurp: () => { noise(.5, { f: 700, to: 1600, q: 4, vol: .18 }); noise(.25, { f: 900, q: 6, vol: .1, at: .5 }); },
