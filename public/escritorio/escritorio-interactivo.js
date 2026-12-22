@@ -138,7 +138,7 @@ function noise(dur, { f = 1000, q = 1, kind = 'bandpass', vol = .2, at = 0, to }
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(fl).connect(g).connect(master); s.start(t, Math.random()); s.stop(t + dur + .02);
 }
-// Rugido: dos formantes con un hueco entre ellos (eso distingue una garganta de
+// Rugido del craneo de T-rex (solo suyo): dos formantes con un hueco entre ellos (eso distingue una garganta de
 // un barrido de ruido) y un temblor de ~20 Hz que lo hace gruñir. Las bandas
 // salen del rugido original: ~54% por debajo de 120 Hz, ~4% entre 120 y 300,
 // ~28% entre 300 y 700, y un hilo de aire arriba.
@@ -178,7 +178,8 @@ const S = {
   coin: () => { tone(1175, .08, { vol: .1 }); tone(1760, .35, { vol: .1, at: .08 }); },
   chime: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .5, { type: 'triangle', vol: .12, at: i * .09 })),
   chord: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 1.4, { type: 'sine', vol: .09, at: i * .04 })),
-  roar: (k = 1) => growl(k),
+  roar: (k = 1) => { noise(1.1 * k, { f: 900, to: 180, kind: 'lowpass', vol: .35 }); tone(110, 1.1 * k, { type: 'sawtooth', to: 50, vol: .14, vib: 18 }); },
+  trex: () => growl(),
   click: () => noise(.03, { f: 3000, kind: 'highpass', vol: .25 }),
   key: () => noise(.025, { f: rnd(2500, 4500), q: 2, vol: .06 }),
   slurp: () => { noise(.5, { f: 700, to: 1600, q: 4, vol: .18 }); noise(.25, { f: 900, q: 6, vol: .1, at: .5 }); },
@@ -219,7 +220,7 @@ const stars = Array.from({ length: 26 }, () => { const s = document.createElemen
 let lampOn = true, music = false, beatTimer;
 const OBJ = [
   { id: 'skull', fig: 'skull', cam: 'wallL', name: 'Cráneo de T-rex', b: [432, 0, 400, 296], origin: '25% 75%',
-    act: o => { S.roar(); shake(5); o.el.animate([{ transform: 'none' }, { transform: 'rotate(-6deg) translateY(-4%)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); } },
+    act: o => { S.trex(); shake(5); o.el.animate([{ transform: 'none' }, { transform: 'rotate(-6deg) translateY(-4%)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(-3deg)' }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' }); } },
   { id: 'dino', fig: 'dino', cam: 'deskL', name: 'Figura de dinosaurio', b: [288, 788, 328, 280], origin: '50% 100%',
     act: o => { S.roar(.7); o.el.animate([{ transform: 'none' }, { transform: 'translateY(-20%) rotate(-7deg)', offset: .3 }, { transform: 'none', offset: .55 }, { transform: 'rotate(3deg)', offset: .7 }, { transform: 'rotate(-2deg)', offset: .85 }, { transform: 'none' }], { duration: 900 }); setTimeout(() => shake(3), 280); } },
   { id: 'hero', fig: 'hero', name: 'Figura del fontanero', b: [1960, 220, 168, 216], origin: '50% 100%',
