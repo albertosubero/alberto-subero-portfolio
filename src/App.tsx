@@ -50,6 +50,8 @@ export default function App() {
 
   useEffect(() => {
     document.body.dataset.stage = stage
+    // Por si el guion del HTML no la quitó: fuera de la escena no pinta nada.
+    if (stage !== 'intro') document.getElementById('boot')?.remove()
   }, [stage])
 
   useEffect(() => {

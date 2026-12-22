@@ -98,6 +98,55 @@
   </head>
   <body>
     <div id="root"></div>
+
+    <!--
+      Pantalla de carga del propio HTML.
+
+      El contenido va prerenderizado, así que la página pinta el editor antes
+      de que el JavaScript decida si toca enseñar la escena: se veía un
+      destello de código blanco sobre negro. Esto lo tapa desde el primer
+      fotograma. Los estilos van aquí dentro para que no dependan de la hoja
+      de estilos, que se descarga aparte.
+    -->
+    <div
+      id="boot"
+      aria-hidden="true"
+      style="position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0714;color:#f3ecff;font-family:Outfit,system-ui,sans-serif"
+    >
+      <p style="margin:0;font-size:clamp(1.1rem,2.6vw,1.5rem);font-weight:600">Alberto Subero</p>
+      <p style="margin:-14px 0 0;color:#a98fd0;font-size:.86rem" id="boot-role">Senior Frontend Developer</p>
+      <span style="width:min(260px,60vw);height:2px;overflow:hidden;border-radius:2px;background:#2a1b40">
+        <span id="boot-fill" style="display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#b26bff,#ffd27a)"></span>
+      </span>
+      <p style="margin:0;color:#7c6a99;font-family:ui-monospace,monospace;font-size:.72rem;letter-spacing:.1em" id="boot-text">Cargando la escena</p>
+    </div>
+    <script>
+      /*
+        La escena solo sale sin hash, en la primera visita y fuera del móvil.
+        Si no va a salir, lo prerenderizado es exactamente lo que se va a ver,
+        así que la carga se quita antes de pintar y no parpadea nada.
+      */
+      (function () {
+        var boot = document.getElementById('boot')
+        if (!boot) return
+        try {
+          var hash = location.hash
+          var cv = /\/cv\/?$/.test(location.pathname)
+          var seen = localStorage.getItem('escritorio-visto') === '1'
+          var phone = matchMedia('(max-width: 767px)').matches
+          var scene = !cv && (hash === '#escritorio' || (hash.length <= 1 && !seen && !phone))
+          if (!scene) boot.remove()
+        } catch (e) {
+          boot.remove()
+        }
+        // Red de seguridad: si el JavaScript de la escena no llegara a
+        // cargar, la carga no puede quedarse ahí para siempre.
+        setTimeout(function () {
+          var el = document.getElementById('boot')
+          if (el) el.remove()
+        }, 12000)
+      })()
+    </script>
     <noscript>
       <p>
         Alberto Subero — Senior Frontend Developer especializado en Angular. Esta web necesita JavaScript.

@@ -365,6 +365,11 @@ export function Escritorio({ onDone }: { onDone: () => void }) {
     const host = hostRef.current
     if (!host) return
 
+    // La carga que viene en el HTML ya ha hecho su trabajo: tapar el
+    // contenido prerenderizado hasta aquí. A partir de ahora manda la de
+    // React, que es igual pero sabe cuánto lleva descargado.
+    document.getElementById('boot')?.remove()
+
     loadComponent()
 
     const scene = scenery(tr(COPY.heading!))

@@ -164,6 +164,11 @@ function build(page) {
   }
   if (page.pdfLabel) out = out.replace('>CV en PDF</a>', `>${page.pdfLabel}</a>`)
 
+  // La pantalla de carga que va en el propio HTML
+  if (page.lang === 'en') {
+    S(/>Cargando la escena</, '>Loading the scene<', 'el texto de la pantalla de carga')
+  }
+
   const target = resolve(root, page.file)
   mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, out)
