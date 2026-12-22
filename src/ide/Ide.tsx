@@ -13,7 +13,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react'
 
 import { profile } from '../content/profile'
-import { cvHref, hrefForLang, useLang, usePick } from '../i18n'
+import { cvHref, hrefForLang, rememberPreference, useLang, usePick } from '../i18n'
 import { isMusicPlaying, stopMusic, subscribeMusic } from '../intro/music'
 import { Terminal } from '../terminal/Terminal'
 import { Contacto } from './Contacto'
@@ -138,7 +138,20 @@ export function Ide() {
         <span className={styles.spacer} />
         <div className={styles.langs} role="group" aria-label={tr(T.langLabel)}>
           {(['es', 'en'] as Lang[]).map((option) => (
-            <a key={option} href={hrefForLang(option)} hrefLang={option} data-active={option === lang}>
+            <a
+              key={option}
+              // El hash sale de la pestaña abierta, no de location.hash: ese lo
+              // escribe un efecto despues de pintar, asi que al leerlo aqui va
+              // un paso por detras y el enlace te devolvia siempre al README.
+              href={hrefForLang(option, `#${active}`)}
+              hrefLang={option}
+              data-active={option === lang}
+              aria-current={option === lang ? 'true' : undefined}
+              // Sin esto la eleccion no queda guardada, y a quien tenga el
+              // navegador en ingles el redirector de la portada lo devolvia a
+              // /en/ en el acto: el boton ES no hacia nada.
+              onClick={() => rememberPreference(option)}
+            >
               {option.toUpperCase()}
             </a>
           ))}
