@@ -59,6 +59,7 @@ const PAGES = [
     jsonLdDescription:
       'Currículum de Alberto Subero, Senior Frontend Developer con más de 10 años de experiencia en Angular: experiencia, proyectos, tecnologías y formación.',
     siteName: 'CV de Alberto Subero',
+    type: 'profile',
   },
   {
     file: 'en/cv/index.html',
@@ -75,6 +76,7 @@ const PAGES = [
     jsonLdDescription:
       "Alberto Subero's CV: Senior Frontend Developer with 10+ years in Angular — experience, projects, technologies and education.",
     siteName: "Alberto Subero's CV",
+    type: 'profile',
     noscript: 'Alberto Subero — Senior Frontend Developer specialising in Angular. This site needs JavaScript.',
     pdfLabel: 'CV (PDF)',
   },
@@ -117,6 +119,9 @@ function build(page) {
   )
 
   S(/<meta property="og:locale" content="[^"]*" \/>/, `<meta property="og:locale" content="${page.locale}" />`, 'og:locale')
+  if (page.type) {
+    S(/<meta property="og:type" content="[^"]*" \/>/, `<meta property="og:type" content="${page.type}" />`, 'og:type')
+  }
   S(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${page.url}" />`, 'og:url')
   S(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${page.title}" />`, 'og:title')
   S(
