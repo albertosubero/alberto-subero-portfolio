@@ -51,10 +51,17 @@ const COPY: Record<string, Phrase> = {
   role: { es: 'Senior Frontend Developer', en: 'Senior Frontend Developer' },
   loading: { es: 'Cargando la escena', en: 'Loading the scene' },
   music: { es: 'Música en los auriculares', en: 'Music in the headphones' },
+  soundOn: { es: 'Sonido: sí', en: 'Sound: on' },
+  soundOff: { es: 'Sonido: no', en: 'Sound: off' },
 }
 
 /** Los dos textos que el componente escribe solo en su línea de estado. */
-const THEIRS = { hint: 'Haz clic en las figuras', music: 'Música en los audífonos' }
+const THEIRS = {
+  hint: 'Haz clic en las figuras',
+  music: 'Música en los audífonos',
+  soundOn: 'Sonido: sí',
+  soundOff: 'Sonido: no',
+}
 
 /** El objeto que enciende y apaga la música, por su nombre original. */
 const PERSON = 'La persona (música on/off)'
@@ -198,6 +205,20 @@ function dressUp(scene: HTMLElement, lang: Lang, tr: (p: Phrase) => string) {
       }
       new MutationObserver(translateTip).observe(tip, { childList: true, characterData: true, subtree: true })
     }
+  }
+
+  // El boton de sonido se reescribe solo cada vez que lo pulsas
+  // ('Sonido: ' + si/no), asi que no basta con traducirlo una vez.
+  const mute = root.querySelector('#mute')
+  if (mute) {
+    const translateMute = () => {
+      const now = mute.textContent?.trim()
+      const mine =
+        now === THEIRS.soundOn ? tr(COPY.soundOn!) : now === THEIRS.soundOff ? tr(COPY.soundOff!) : null
+      if (mine && mine !== now) mute.textContent = mine
+    }
+    translateMute()
+    new MutationObserver(translateMute).observe(mute, { childList: true, characterData: true, subtree: true })
   }
 
   const status = root.querySelector('#status')
